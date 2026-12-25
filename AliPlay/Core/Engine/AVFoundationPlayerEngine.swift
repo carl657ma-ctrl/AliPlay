@@ -663,13 +663,13 @@ extension AVFoundationPlayerEngine {
 
     private static func videoCodecName(for subType: FourCharCode) -> String {
         switch subType {
-        case kCMVideoCodecType_H264: "H.264"
-        case kCMVideoCodecType_HEVC: "HEVC"
-        case kCMVideoCodecType_AV1: "AV1"
-        case kCMVideoCodecType_VP9: "VP9"
-        case kCMVideoCodecType_MPEG2Video: "MPEG-2"
-        case kCMVideoCodecType_MPEG4Video: "MPEG-4"
-        case kCMVideoCodecType_JPEG: "MJPEG"
+        case kCMVideoCodecType_H264: return "H.264"
+        case kCMVideoCodecType_HEVC: return "HEVC"
+        case kCMVideoCodecType_AV1: return "AV1"
+        case kCMVideoCodecType_VP9: return "VP9"
+        case kCMVideoCodecType_MPEG2Video: return "MPEG-2"
+        case kCMVideoCodecType_MPEG4Video: return "MPEG-4"
+        case kCMVideoCodecType_JPEG: return "MJPEG"
         default:
             let cc = fourCCString(subType).trimmingCharacters(in: .whitespaces)
             return cc.isEmpty ? "Video" : cc.uppercased()
@@ -678,14 +678,14 @@ extension AVFoundationPlayerEngine {
 
     private static func audioCodecName(for subType: FourCharCode) -> String {
         switch subType {
-        case kAudioFormatMPEG4AAC, kAudioFormatMPEG4AAC_HE, kAudioFormatMPEG4AAC_HE_V2: "AAC"
-        case kAudioFormatAC3: "AC-3"
-        case kAudioFormatEnhancedAC3: "E-AC-3"
-        case kAudioFormatAppleLossless: "ALAC"
-        case kAudioFormatFLAC: "FLAC"
-        case kAudioFormatMPEGLayer3: "MP3"
-        case kAudioFormatLinearPCM: "PCM"
-        case kAudioFormatOpus: "Opus"
+        case kAudioFormatMPEG4AAC, kAudioFormatMPEG4AAC_HE, kAudioFormatMPEG4AAC_HE_V2: return "AAC"
+        case kAudioFormatAC3: return "AC-3"
+        case kAudioFormatEnhancedAC3: return "E-AC-3"
+        case kAudioFormatAppleLossless: return "ALAC"
+        case kAudioFormatFLAC: return "FLAC"
+        case kAudioFormatMPEGLayer3: return "MP3"
+        case kAudioFormatLinearPCM: return "PCM"
+        case kAudioFormatOpus: return "Opus"
         default:
             let cc = fourCCString(subType).trimmingCharacters(in: .whitespaces)
             return cc.isEmpty ? "Audio" : cc.uppercased()
