@@ -20,6 +20,7 @@ final class AVPlayerLayerContainerView: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = .black
+        clipsToBounds = true
         playerLayer.backgroundColor = UIColor.black.cgColor
     }
 
@@ -27,12 +28,35 @@ final class AVPlayerLayerContainerView: UIView {
     required init?(coder: NSCoder) {
         fatalError("init(coder:) is not supported")
     }
+
+    func applyVideoTransform(aspectMode: AspectMode, zoomScale: CGFloat, panOffset: CGSize) {
+        let effectiveScale: CGFloat
+        if zoomScale > 1.001 {
+            effectiveScale = zoomScale
+        } else if aspectMode == .cropZoom {
+            effectiveScale = 1.15
+        } else {
+            effectiveScale = 1.0
+        }
+
+        var transform = CGAffineTransform.identity
+        if effectiveScale > 1.001 || panOffset != .zero {
+            transform = transform
+                .translatedBy(x: panOffset.width, y: panOffset.height)
+                .scaledBy(x: effectiveScale, y: effectiveScale)
+        }
+        if self.transform != transform {
+            self.transform = transform
+        }
+    }
 }
 
 /// SwiftUI bridge hosting `AVPlayerLayer` and an active `AVPictureInPictureController`.
 struct AVPlayerSurfaceView: UIViewRepresentable {
     let player: AVPlayer
     let aspectMode: AspectMode
+    let zoomScale: CGFloat
+    let panOffset: CGSize
     let detachForBackgroundAudio: Bool
     let pipToggleRequestID: UUID?
     let onPiPPossibilityChanged: @MainActor (Bool) -> Void
@@ -49,6 +73,7 @@ struct AVPlayerSurfaceView: UIViewRepresentable {
         let view = AVPlayerLayerContainerView()
         view.playerLayer.player = detachForBackgroundAudio ? nil : player
         view.playerLayer.videoGravity = Self.videoGravity(for: aspectMode)
+        view.applyVideoTransform(aspectMode: aspectMode, zoomScale: zoomScale, panOffset: panOffset)
         context.coordinator.configurePiP(for: view.playerLayer)
         return view
     }
@@ -64,6 +89,7 @@ struct AVPlayerSurfaceView: UIViewRepresentable {
             uiView.playerLayer.videoGravity = gravity
         }
 
+        uiView.applyVideoTransform(aspectMode: aspectMode, zoomScale: zoomScale, panOffset: panOffset)
         context.coordinator.handlePiPToggleIfNeeded(requestID: pipToggleRequestID)
     }
 

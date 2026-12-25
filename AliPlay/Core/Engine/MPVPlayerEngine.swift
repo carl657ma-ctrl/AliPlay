@@ -176,6 +176,35 @@ public final class MPVPlayerEngine: PlayerEngine {
         setDoubleProperty("video-pan-y", min(max(panY, -0.5), 0.5))
     }
 
+    /// Captures the currently decoded raw video frame (without subtitles/OSD) as JPEG data for the Recents thumbnail cache.
+    public func captureThumbnailData() async -> Data? {
+        guard !isStopped, !isBackgrounded, hasVideoTrack, let handle = mpvHandle else {
+            return nil
+        }
+        let tempURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("aliplay-thumb-\(UUID().uuidString).jpg")
+
+        return await withCheckedContinuation { continuation in
+            mpvQueue.async {
+                let args = ["screenshot-to-file", tempURL.path, "video"]
+                var cArgs: [UnsafePointer<CChar>?] = args.map { UnsafePointer<CChar>(strdup($0)) }
+                cArgs.append(nil)
+                defer {
+                    for ptr in cArgs where ptr != nil {
+                        free(UnsafeMutablePointer(mutating: ptr!))
+                    }
+                    try? FileManager.default.removeItem(at: tempURL)
+                }
+                let result = mpv_command(handle.pointer, &cArgs)
+                if result >= 0, let data = try? Data(contentsOf: tempURL), !data.isEmpty {
+                    continuation.resume(returning: data)
+                } else {
+                    continuation.resume(returning: nil)
+                }
+            }
+        }
+    }
+
     public func queueInitialExternalSubtitles(_ candidates: [ExternalSubtitleCandidate]) {
         pendingExternalSubtitles = candidates
     }

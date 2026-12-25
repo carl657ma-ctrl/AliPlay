@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// Top-level navigation, cold/warm Files URL intake, and active playback session coordinator.
+/// Top-level navigation, cold/warm Files URL intake, folder/multi-file playlists, and active playback session coordinator.
 @MainActor
 @Observable
 public final class AppCoordinator {
@@ -32,13 +32,37 @@ public final class AppCoordinator {
             return
         }
 
-        // Reuse existing session instance when warm-launching a new file to prevent duplicate players.
-        if let existing = activeSession {
-            existing.open(url: url, startOver: startOver)
-        } else {
-            let session = PlaybackSessionController(settings: settings, persistence: persistence)
-            activeSession = session
-            session.open(url: url, startOver: startOver)
+        let probeLease = SecurityScopedResourceLease(url: url)
+        let isDir = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? url.hasDirectoryPath
+        probeLease.release()
+
+        if isDir {
+            openFolder(url: url)
+            return
+        }
+
+        openPlaylist(BuiltPlaylist(items: [url], containerLeases: []), startOver: startOver)
+    }
+
+    /// Opens one file, multiple files, or a folder selected via the in-app picker, sorting playlists naturally.
+    public func openSelection(urls: [URL]) {
+        lastErrorMessage = nil
+        do {
+            let built = try FolderPlaylistBuilder.buildFromSelection(urls: urls)
+            openPlaylist(built, startOver: false)
+        } catch {
+            lastErrorMessage = error.localizedDescription
+        }
+    }
+
+    /// Opens all supported videos inside a selected folder as a naturally sorted playlist.
+    public func openFolder(url: URL) {
+        lastErrorMessage = nil
+        do {
+            let built = try FolderPlaylistBuilder.buildFromFolder(url: url)
+            openPlaylist(built, startOver: false)
+        } catch {
+            lastErrorMessage = error.localizedDescription
         }
     }
 
@@ -51,6 +75,14 @@ public final class AppCoordinator {
         openVideoURL(url, startOver: startOver)
     }
 
+    public func removeRecord(_ record: PlaybackRecord) {
+        persistence.removeRecord(id: record.id)
+        let recordID = record.id
+        Task {
+            await ThumbnailCache.shared.removeThumbnail(for: recordID)
+        }
+    }
+
     public func closePlayer() {
         activeSession?.close()
         activeSession = nil
@@ -59,5 +91,19 @@ public final class AppCoordinator {
     public func clearHistoryAndCaches() {
         persistence.clearAll()
         URLCache.shared.removeAllCachedResponses()
+        Task {
+            await ThumbnailCache.shared.clearAll()
+        }
+    }
+
+    private func openPlaylist(_ built: BuiltPlaylist, startOver: Bool) {
+        // Reuse existing session instance when warm-launching a new file/folder to prevent duplicate players.
+        if let existing = activeSession {
+            existing.openPlaylist(built, startIndex: 0, startOver: startOver)
+        } else {
+            let session = PlaybackSessionController(settings: settings, persistence: persistence)
+            activeSession = session
+            session.openPlaylist(built, startIndex: 0, startOver: startOver)
+        }
     }
 }

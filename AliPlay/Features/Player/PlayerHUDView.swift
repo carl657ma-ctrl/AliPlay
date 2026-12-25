@@ -4,8 +4,10 @@ import SwiftUI
 /// Groups neighboring controls in `GlassEffectContainer` and hides any control unsupported by the active engine.
 struct PlayerHUDView: View {
     @Bindable var session: PlaybackSessionController
+    var lockGlassNamespace: Namespace.ID
     let onClose: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var scrubPreviewTime: TimeInterval?
 
     var body: some View {
@@ -26,7 +28,7 @@ struct PlayerHUDView: View {
                     startPoint: .top,
                     endPoint: .bottom
                 )
-                .frame(height: 200)
+                .frame(height: 204)
             }
             .ignoresSafeArea()
             .allowsHitTesting(false)
@@ -70,8 +72,9 @@ struct PlayerHUDView: View {
                     if let subtitle = topSubtitleBadgeText {
                         Text(subtitle)
                             .font(.caption2.weight(.medium))
-                            .foregroundStyle(.white.opacity(0.78))
+                            .foregroundStyle(.white.opacity(0.8))
                             .lineLimit(1)
+                            .monospacedDigit()
                     }
                 }
 
@@ -144,8 +147,27 @@ struct PlayerHUDView: View {
     // MARK: - Centre Transport Cluster
 
     private var centreCluster: some View {
-        GlassEffectContainer(spacing: AliPlayDesign.GlassSpacing.transportCluster) {
-            HStack(spacing: AliPlayDesign.GlassSpacing.transportCluster) {
+        let clusterSpacing: CGFloat = session.hasPlaylist ? AliPlayDesign.Spacing.standard : AliPlayDesign.GlassSpacing.transportCluster
+
+        return GlassEffectContainer(spacing: clusterSpacing) {
+            HStack(spacing: clusterSpacing) {
+                if session.hasPlaylist {
+                    Button {
+                        session.playPreviousTrack()
+                    } label: {
+                        Image(systemName: "backward.end.fill")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: AliPlayDesign.TouchTarget.minimum, height: AliPlayDesign.TouchTarget.minimum)
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .circle)
+                    .disabled(!session.hasPreviousTrack && session.currentTime <= 5)
+                    .opacity(session.hasPreviousTrack || session.currentTime > 5 ? 1 : 0.42)
+                    .accessibilityLabel(Text("player.previousTrack"))
+                    .accessibilityIdentifier("player.previousTrackButton")
+                }
+
                 Button {
                     session.skip(by: -10)
                 } label: {
@@ -202,6 +224,23 @@ struct PlayerHUDView: View {
                 .glassEffect(.regular.interactive(), in: .circle)
                 .accessibilityLabel(Text("player.skipForward10"))
                 .accessibilityIdentifier("player.skipForwardButton")
+
+                if session.hasPlaylist {
+                    Button {
+                        session.playNextTrack()
+                    } label: {
+                        Image(systemName: "forward.end.fill")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: AliPlayDesign.TouchTarget.minimum, height: AliPlayDesign.TouchTarget.minimum)
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .circle)
+                    .disabled(!session.hasNextTrack)
+                    .opacity(session.hasNextTrack ? 1 : 0.42)
+                    .accessibilityLabel(Text("player.nextTrack"))
+                    .accessibilityIdentifier("player.nextTrackButton")
+                }
             }
         }
     }
@@ -209,103 +248,139 @@ struct PlayerHUDView: View {
     // MARK: - Bottom Scrubber & Controls Capsule
 
     private var bottomBar: some View {
-        VStack(spacing: AliPlayDesign.Spacing.medium) {
-            if let scrubPreviewTime {
-                Text(PlaybackTimeFormatter.format(scrubPreviewTime))
-                    .font(.subheadline.weight(.semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, AliPlayDesign.Spacing.medium)
-                    .padding(.vertical, AliPlayDesign.Spacing.xSmall)
-                    .glassEffect(.regular, in: .capsule)
-            }
+        GlassEffectContainer(spacing: AliPlayDesign.Spacing.medium) {
+            VStack(spacing: AliPlayDesign.Spacing.medium) {
+                if let scrubPreviewTime {
+                    Text(PlaybackTimeFormatter.format(scrubPreviewTime))
+                        .font(.subheadline.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, AliPlayDesign.Spacing.medium)
+                        .padding(.vertical, AliPlayDesign.Spacing.xSmall)
+                        .glassEffect(.regular, in: .capsule)
+                }
 
-            VStack(spacing: AliPlayDesign.Spacing.small) {
-                PlayerScrubberView(
-                    currentTime: session.currentTime,
-                    duration: session.duration,
-                    onBeginScrubbing: {
-                        session.beginScrubbing()
-                    },
-                    onScrubChanged: { time in
-                        scrubPreviewTime = time
-                    },
-                    onEndScrubbing: { time in
-                        scrubPreviewTime = nil
-                        session.endScrubbing(at: time)
-                    }
-                )
+                VStack(spacing: AliPlayDesign.Spacing.small) {
+                    PlayerScrubberView(
+                        currentTime: session.currentTime,
+                        duration: session.duration,
+                        onBeginScrubbing: {
+                            session.beginScrubbing()
+                        },
+                        onScrubChanged: { time in
+                            scrubPreviewTime = time
+                        },
+                        onEndScrubbing: { time in
+                            scrubPreviewTime = nil
+                            session.endScrubbing(at: time)
+                        }
+                    )
 
-                HStack(spacing: AliPlayDesign.Spacing.medium) {
-                    Menu {
-                        ForEach(PlaybackSpeed.allCases) { speed in
-                            Button {
-                                session.setSpeed(speed)
-                            } label: {
-                                if session.playbackSpeed == speed {
-                                    Label(speed.formattedLabel, systemImage: "checkmark")
-                                } else {
-                                    Text(speed.formattedLabel)
+                    HStack(spacing: AliPlayDesign.Spacing.small) {
+                        Menu {
+                            ForEach(PlaybackSpeed.allCases) { speed in
+                                Button {
+                                    session.setSpeed(speed)
+                                } label: {
+                                    if session.playbackSpeed == speed {
+                                        Label(speed.formattedLabel, systemImage: "checkmark")
+                                    } else {
+                                        Text(speed.formattedLabel)
+                                    }
                                 }
                             }
-                        }
-                    } label: {
-                        Text(session.playbackSpeed.formattedLabel)
-                            .font(.subheadline.weight(.semibold))
-                            .monospacedDigit()
-                            .foregroundStyle(.white)
-                            .frame(minWidth: AliPlayDesign.TouchTarget.minimum, minHeight: 36)
-                            .contentShape(Rectangle())
-                    }
-                    .accessibilityLabel(Text("player.speed"))
-                    .accessibilityIdentifier("player.speedButton")
-
-                    Button {
-                        session.cycleAspectMode()
-                    } label: {
-                        Label(session.aspectMode.localizedTitle, systemImage: "aspectratio")
-                            .labelStyle(.iconOnly)
-                            .font(.body.weight(.medium))
-                            .foregroundStyle(.white)
-                            .frame(width: AliPlayDesign.TouchTarget.minimum, height: 36)
-                    }
-                    .accessibilityLabel(Text("player.aspect"))
-                    .accessibilityValue(Text(session.aspectMode.localizedTitle))
-                    .accessibilityIdentifier("player.aspectButton")
-
-                    Spacer(minLength: AliPlayDesign.Spacing.small)
-
-                    if session.capabilities.supportsPictureInPicture {
-                        Button {
-                            session.togglePictureInPicture()
                         } label: {
-                            Image(systemName: session.isPictureInPictureActive ? "pip.exit" : "pip.enter")
+                            Text(session.playbackSpeed.formattedLabel)
+                                .font(.subheadline.weight(.semibold))
+                                .monospacedDigit()
+                                .foregroundStyle(.white)
+                                .frame(minWidth: AliPlayDesign.TouchTarget.minimum, minHeight: 38)
+                                .contentShape(Rectangle())
+                        }
+                        .accessibilityLabel(Text("player.speed"))
+                        .accessibilityValue(Text(session.playbackSpeed.formattedLabel))
+                        .accessibilityIdentifier("player.speedButton")
+
+                        Button {
+                            session.cycleAspectMode()
+                        } label: {
+                            Image(systemName: aspectSymbolName)
                                 .font(.body.weight(.medium))
                                 .foregroundStyle(.white)
-                                .frame(width: AliPlayDesign.TouchTarget.minimum, height: 36)
+                                .frame(width: AliPlayDesign.TouchTarget.minimum, height: 38)
                         }
-                        .disabled(!session.isPictureInPicturePossible && !session.isPictureInPictureActive)
-                        .opacity(session.isPictureInPicturePossible || session.isPictureInPictureActive ? 1 : 0.45)
-                        .accessibilityLabel(Text("player.pip"))
-                        .accessibilityIdentifier("player.pipButton")
-                    }
+                        .accessibilityLabel(Text("player.aspect"))
+                        .accessibilityValue(Text(session.aspectMode.localizedTitle))
+                        .accessibilityIdentifier("player.aspectButton")
 
-                    if session.capabilities.supportsAirPlay {
-                        AirPlayRoutePickerView()
-                            .frame(width: AliPlayDesign.TouchTarget.minimum, height: 36)
-                            .accessibilityLabel(Text("player.airplay"))
-                            .accessibilityIdentifier("player.airplayButton")
+                        Spacer(minLength: AliPlayDesign.Spacing.xSmall)
+
+                        if session.capabilities.supportsPictureInPicture {
+                            Button {
+                                session.togglePictureInPicture()
+                            } label: {
+                                Image(systemName: session.isPictureInPictureActive ? "pip.exit" : "pip.enter")
+                                    .font(.body.weight(.medium))
+                                    .foregroundStyle(.white)
+                                    .frame(width: AliPlayDesign.TouchTarget.minimum, height: 38)
+                            }
+                            .disabled(!session.isPictureInPicturePossible && !session.isPictureInPictureActive)
+                            .opacity(session.isPictureInPicturePossible || session.isPictureInPictureActive ? 1 : 0.45)
+                            .accessibilityLabel(Text("player.pip"))
+                            .accessibilityIdentifier("player.pipButton")
+                        }
+
+                        if session.capabilities.supportsAirPlay {
+                            AirPlayRoutePickerView()
+                                .frame(width: AliPlayDesign.TouchTarget.minimum, height: 38)
+                                .accessibilityLabel(Text("player.airplay"))
+                                .accessibilityIdentifier("player.airplayButton")
+                        }
+
+                        Button {
+                            withAnimation(AliPlayDesign.standardAnimation(reduceMotion: reduceMotion)) {
+                                session.toggleControlsLock()
+                            }
+                        } label: {
+                            Image(systemName: "lock.open")
+                                .font(.body.weight(.medium))
+                                .foregroundStyle(.white)
+                                .frame(width: AliPlayDesign.TouchTarget.minimum, height: 38)
+                        }
+                        .accessibilityLabel(Text("player.lockControls"))
+                        .accessibilityIdentifier("player.lockButton")
+
+                        Button {
+                            session.rotateOrientation()
+                        } label: {
+                            Image(systemName: "rectangle.landscape.rotate")
+                                .font(.body.weight(.medium))
+                                .foregroundStyle(.white)
+                                .frame(width: AliPlayDesign.TouchTarget.minimum, height: 38)
+                        }
+                        .accessibilityLabel(Text("player.rotate"))
+                        .accessibilityIdentifier("player.rotateButton")
                     }
                 }
+                .padding(.horizontal, AliPlayDesign.Spacing.standard)
+                .padding(.vertical, AliPlayDesign.Spacing.medium)
+                .glassEffect(.regular, in: .rect(cornerRadius: AliPlayDesign.Radius.hudCapsule, style: .continuous))
+                .glassEffectID("controlsLock", in: lockGlassNamespace)
             }
-            .padding(.horizontal, AliPlayDesign.Spacing.standard)
-            .padding(.vertical, AliPlayDesign.Spacing.medium)
-            .glassEffect(.regular, in: .rect(cornerRadius: AliPlayDesign.Radius.hudCapsule, style: .continuous))
+        }
+    }
+
+    private var aspectSymbolName: String {
+        switch session.aspectMode {
+        case .fit: "aspectratio"
+        case .fill: "arrow.up.left.and.arrow.down.right"
+        case .cropZoom: "crop"
         }
     }
 
     private var topSubtitleBadgeText: String? {
         var badges: [String] = []
+        if let playlist = session.playlistBadgeText { badges.append(playlist) }
         if let res = session.verifiedResolution { badges.append(res) }
         if let hdr = session.verifiedHDR.badgeText { badges.append(hdr) }
         if let codec = session.videoCodecSummary { badges.append(codec) }

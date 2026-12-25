@@ -5,31 +5,82 @@ struct HomeView: View {
     @Bindable var settings: AppSettings
     @Bindable var coordinator: AppCoordinator
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
-    @State private var isPresentingFileImporter = false
+    @State private var isPresentingVideoImporter = false
+    @State private var isPresentingFolderImporter = false
+    @State private var searchText = ""
+    @State private var sortOrder: RecentsSortOrder = .recent
+    @State private var layoutMode: RecentsLayoutMode = .grid
+
+    private var filteredRecords: [PlaybackRecord] {
+        RecentsFilter.apply(
+            records: coordinator.persistence.records,
+            query: searchText,
+            sortOrder: sortOrder
+        )
+    }
+
+    private var gridColumns: [GridItem] {
+        if horizontalSizeClass == .regular {
+            return [GridItem(.adaptive(minimum: 270, maximum: 360), spacing: AliPlayDesign.Spacing.standard)]
+        }
+        return [GridItem(.flexible(), spacing: AliPlayDesign.Spacing.standard)]
+    }
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: AliPlayDesign.Spacing.xLarge) {
-                    if !settings.hasDismissedDefaultPlayerTip {
-                        defaultPlayerTipCard
-                            .transition(.opacity)
+            Group {
+                if coordinator.persistence.records.isEmpty {
+                    ScrollView {
+                        VStack(spacing: AliPlayDesign.Spacing.xLarge) {
+                            if !settings.hasDismissedDefaultPlayerTip {
+                                defaultPlayerTipCard
+                                    .transition(.opacity)
+                            }
+                            emptyLibraryState
+                        }
+                        .padding(.horizontal, AliPlayDesign.Spacing.standard)
+                        .padding(.vertical, AliPlayDesign.Spacing.large)
                     }
-
-                    if coordinator.persistence.records.isEmpty {
-                        emptyLibraryState
-                    } else {
-                        populatedRecentsPreview
-                    }
+                } else {
+                    populatedRecentsContent
+                        .searchable(
+                            text: $searchText,
+                            placement: .navigationBarDrawer(displayMode: .automatic),
+                            prompt: Text("home.search.prompt")
+                        )
                 }
-                .padding(.horizontal, AliPlayDesign.Spacing.standard)
-                .padding(.vertical, AliPlayDesign.Spacing.large)
             }
             .background(Color(.systemBackground))
             .navigationTitle(Text("app.name"))
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
+                if !coordinator.persistence.records.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Menu {
+                            Picker(String(localized: "home.sort.title"), selection: $sortOrder) {
+                                ForEach(RecentsSortOrder.allCases) { order in
+                                    Text(order.localizedTitle).tag(order)
+                                }
+                            }
+
+                            Divider()
+
+                            Picker(String(localized: "home.layout.title"), selection: $layoutMode) {
+                                Label("home.layout.grid", systemImage: "square.grid.2x2")
+                                    .tag(RecentsLayoutMode.grid)
+                                Label("home.layout.list", systemImage: "list.bullet")
+                                    .tag(RecentsLayoutMode.list)
+                            }
+                        } label: {
+                            Image(systemName: "arrow.up.arrow.down")
+                                .accessibilityLabel(Text("home.sort.title"))
+                        }
+                        .accessibilityIdentifier("home.sortMenuButton")
+                    }
+                }
+
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         coordinator.isPresentingSettings = true
@@ -41,14 +92,26 @@ struct HomeView: View {
                 }
             }
             .fileImporter(
-                isPresented: $isPresentingFileImporter,
+                isPresented: $isPresentingVideoImporter,
                 allowedContentTypes: MediaFormatRegistry.supportedVideoContentTypes,
+                allowsMultipleSelection: true
+            ) { result in
+                switch result {
+                case let .success(urls):
+                    coordinator.openSelection(urls: urls)
+                case let .failure(error):
+                    coordinator.lastErrorMessage = error.localizedDescription
+                }
+            }
+            .fileImporter(
+                isPresented: $isPresentingFolderImporter,
+                allowedContentTypes: [.folder],
                 allowsMultipleSelection: false
             ) { result in
                 switch result {
                 case let .success(urls):
-                    if let first = urls.first {
-                        coordinator.openVideoURL(first)
+                    if let folderURL = urls.first {
+                        coordinator.openFolder(url: folderURL)
                     }
                 case let .failure(error):
                     coordinator.lastErrorMessage = error.localizedDescription
@@ -86,6 +149,107 @@ struct HomeView: View {
             )
         }
     }
+
+    // MARK: - Populated Continue Watching / Recents
+
+    private var populatedRecentsContent: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AliPlayDesign.Spacing.large) {
+                if !settings.hasDismissedDefaultPlayerTip && searchText.isEmpty {
+                    defaultPlayerTipCard
+                        .transition(.opacity)
+                }
+
+                // Primary Open Video + Open Folder actions cleanly grouped
+                HStack(spacing: AliPlayDesign.Spacing.medium) {
+                    openActionsRow
+                    Spacer(minLength: 0)
+                }
+
+                if filteredRecords.isEmpty {
+                    ContentUnavailableView.search(text: searchText)
+                        .padding(.top, AliPlayDesign.Spacing.section)
+                } else {
+                    Text("home.section.continueWatching")
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(.primary)
+
+                    if layoutMode == .grid {
+                        LazyVGrid(columns: gridColumns, spacing: AliPlayDesign.Spacing.standard) {
+                            ForEach(filteredRecords) { record in
+                                recentButton(for: record) {
+                                    RecentVideoCardView(record: record) {
+                                        coordinator.persistence.resolveBookmark(for: record)
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        LazyVStack(spacing: AliPlayDesign.Spacing.medium) {
+                            ForEach(filteredRecords) { record in
+                                recentButton(for: record) {
+                                    RecentVideoRowView(record: record) {
+                                        coordinator.persistence.resolveBookmark(for: record)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, AliPlayDesign.Spacing.standard)
+            .padding(.vertical, AliPlayDesign.Spacing.standard)
+        }
+    }
+
+    private func recentButton<Content: View>(
+        for record: PlaybackRecord,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        Button {
+            coordinator.openRecord(record)
+        } label: {
+            content()
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("home.recentCard.\(record.id)")
+        .contextMenu {
+            Button {
+                coordinator.openRecord(record)
+            } label: {
+                Label("home.context.play", systemImage: "play.fill")
+            }
+
+            if record.progressFraction > 0 && !record.isWatched {
+                Button {
+                    coordinator.openRecord(record, startOver: true)
+                } label: {
+                    Label("player.menu.startOver", systemImage: "arrow.counterclockwise")
+                }
+            }
+
+            Button {
+                coordinator.persistence.setWatched(!record.isWatched, for: record.id)
+            } label: {
+                Label(
+                    record.isWatched ? "home.context.markUnwatched" : "home.context.markWatched",
+                    systemImage: record.isWatched ? "eye.slash" : "checkmark.circle"
+                )
+            }
+
+            Divider()
+
+            Button(role: .destructive) {
+                withAnimation(AliPlayDesign.standardAnimation(reduceMotion: reduceMotion)) {
+                    coordinator.removeRecord(record)
+                }
+            } label: {
+                Label("home.context.remove", systemImage: "trash")
+            }
+        }
+    }
+
+    // MARK: - Default Player Tip & Empty State
 
     private var defaultPlayerTipCard: some View {
         VStack(alignment: .leading, spacing: AliPlayDesign.Spacing.medium) {
@@ -163,7 +327,7 @@ struct HomeView: View {
                     .frame(maxWidth: 420)
             }
 
-            openVideoButton
+            openActionsRow
                 .padding(.top, AliPlayDesign.Spacing.small)
 
             Spacer(minLength: AliPlayDesign.Spacing.section)
@@ -171,106 +335,31 @@ struct HomeView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private var populatedRecentsPreview: some View {
-        VStack(alignment: .leading, spacing: AliPlayDesign.Spacing.standard) {
-            HStack {
-                Text("home.section.continueWatching")
-                    .font(.title3.weight(.semibold))
-                Spacer()
-                openVideoButton
-            }
-
-            LazyVStack(spacing: AliPlayDesign.Spacing.medium) {
-                ForEach(coordinator.persistence.records) { record in
-                    Button {
-                        coordinator.openRecord(record)
-                    } label: {
-                        HStack(spacing: AliPlayDesign.Spacing.medium) {
-                            ZStack {
-                                RoundedRectangle(cornerRadius: AliPlayDesign.Radius.badge, style: .continuous)
-                                    .fill(Color(.tertiarySystemFill))
-                                Image(systemName: "play.fill")
-                                    .font(.headline)
-                                    .foregroundStyle(Color.accentColor)
-                            }
-                            .frame(width: 64, height: 36)
-
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(record.displayTitle)
-                                    .font(.headline)
-                                    .foregroundStyle(.primary)
-                                    .lineLimit(1)
-
-                                HStack(spacing: AliPlayDesign.Spacing.small) {
-                                    if record.duration > 0 {
-                                        Text(PlaybackTimeFormatter.format(record.duration))
-                                            .font(.caption)
-                                            .monospacedDigit()
-                                            .foregroundStyle(.secondary)
-                                    }
-                                    if let res = record.verifiedResolution {
-                                        Text(res)
-                                            .font(.caption2.weight(.semibold))
-                                            .foregroundStyle(.secondary)
-                                    }
-                                    if let hdr = record.verifiedHDR.badgeText {
-                                        Text(hdr)
-                                            .font(.caption2.weight(.semibold))
-                                            .foregroundStyle(Color.accentColor)
-                                    }
-                                }
-
-                                if record.progressFraction > 0 && !record.isWatched {
-                                    ProgressView(value: record.progressFraction)
-                                        .tint(Color.accentColor)
-                                }
-                            }
-                            Spacer()
-                        }
-                        .padding(AliPlayDesign.Spacing.medium)
-                        .background(
-                            RoundedRectangle(cornerRadius: AliPlayDesign.Radius.card, style: .continuous)
-                                .fill(Color(.secondarySystemBackground))
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .contextMenu {
-                        Button {
-                            coordinator.openRecord(record)
-                        } label: {
-                            Label("home.context.play", systemImage: "play.fill")
-                        }
-                        Button {
-                            coordinator.persistence.setWatched(!record.isWatched, for: record.id)
-                        } label: {
-                            Label(
-                                record.isWatched ? "home.context.markUnwatched" : "home.context.markWatched",
-                                systemImage: record.isWatched ? "eye.slash" : "checkmark.circle"
-                            )
-                        }
-                        Button(role: .destructive) {
-                            coordinator.persistence.removeRecord(id: record.id)
-                        } label: {
-                            Label("home.context.remove", systemImage: "trash")
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private var openVideoButton: some View {
+    private var openActionsRow: some View {
         GlassEffectContainer(spacing: AliPlayDesign.GlassSpacing.toolbar) {
-            Button {
-                isPresentingFileImporter = true
-            } label: {
-                Label("home.openVideo", systemImage: "film.stack")
-                    .font(.headline)
-                    .padding(.horizontal, AliPlayDesign.Spacing.standard)
-                    .padding(.vertical, AliPlayDesign.Spacing.small)
+            HStack(spacing: AliPlayDesign.Spacing.medium) {
+                Button {
+                    isPresentingVideoImporter = true
+                } label: {
+                    Label("home.openVideo", systemImage: "film.stack")
+                        .font(.headline)
+                        .padding(.horizontal, AliPlayDesign.Spacing.standard)
+                        .padding(.vertical, AliPlayDesign.Spacing.small)
+                }
+                .buttonStyle(.glassProminent)
+                .accessibilityIdentifier("home.openVideoButton")
+
+                Button {
+                    isPresentingFolderImporter = true
+                } label: {
+                    Label("home.openFolder", systemImage: "folder")
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, AliPlayDesign.Spacing.medium)
+                        .padding(.vertical, AliPlayDesign.Spacing.small)
+                }
+                .buttonStyle(.glass)
+                .accessibilityIdentifier("home.openFolderButton")
             }
-            .buttonStyle(.glassProminent)
-            .accessibilityIdentifier("home.openVideoButton")
         }
     }
 }

@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct AliPlayApp: App {
+    @UIApplicationDelegateAdaptor(AliPlayAppDelegate.self) private var appDelegate
     @State private var settings: AppSettings
     @State private var persistence: PlaybackPersistenceStore
     @State private var coordinator: AppCoordinator

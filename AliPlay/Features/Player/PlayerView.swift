@@ -1,12 +1,14 @@
 import SwiftUI
 
 /// Full-screen pure-black player hosting the active engine video surface,
-/// Liquid Glass HUD, iCloud/loading indicators, audio-only view, and error recovery overlay.
+/// native gesture recognizer overlay, Liquid Glass HUD & feedback overlays,
+/// iCloud/loading indicators, audio-only view, and error recovery overlay.
 struct PlayerView: View {
     @Bindable var session: PlaybackSessionController
     let onClose: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var lockGlassNamespace
 
     var body: some View {
         ZStack {
@@ -19,15 +21,56 @@ struct PlayerView: View {
                 audioOnlyBackdrop
             }
 
-            // Tap layer to toggle HUD visibility smoothly.
-            Color.clear
-                .contentShape(Rectangle())
-                .ignoresSafeArea()
-                .onTapGesture {
+            // Native UIKit gesture recognizer layer sits cleanly beneath the HUD so scrubber & buttons
+            // never fight taps, swipes, brightness/volume drags, pinch zoom/pan, or temporary 2x.
+            PlayerGestureOverlay(
+                isControlsLocked: session.isControlsLocked,
+                duration: session.duration,
+                currentZoomScale: session.videoZoomScale,
+                currentPanOffset: session.videoPanOffset,
+                onSingleTap: {
                     withAnimation(AliPlayDesign.standardAnimation(reduceMotion: reduceMotion)) {
                         session.toggleHUD()
                     }
+                },
+                onDoubleTapSkip: { delta in
+                    session.handleDoubleTapSkip(delta: delta)
+                },
+                onLongPressSpeedChanged: { active in
+                    if active {
+                        session.beginTemporaryDoubleSpeed()
+                    } else {
+                        session.endTemporaryDoubleSpeed()
+                    }
+                },
+                onScrubBegan: {
+                    session.beginGestureScrub()
+                },
+                onScrubChanged: { deltaSeconds in
+                    session.updateGestureScrub(deltaSeconds: deltaSeconds)
+                },
+                onScrubEnded: { commit in
+                    session.endGestureScrub(commit: commit)
+                },
+                onBrightnessChanged: { value in
+                    session.showGestureGauge(.brightness(value))
+                },
+                onVolumeChanged: { value in
+                    session.showGestureGauge(.volume(value))
+                },
+                onGaugeEnded: {
+                    session.dismissGestureGaugeAfterDelay()
+                },
+                onZoomPanChanged: { scale, offset, viewportSize in
+                    session.updateZoomAndPan(scale: scale, offset: offset, viewportSize: viewportSize)
                 }
+            )
+            .ignoresSafeArea()
+
+            PlayerFeedbackOverlays(
+                session: session,
+                lockGlassNamespace: lockGlassNamespace
+            )
 
             switch session.state {
             case let .downloadingFromICloud(progress):
@@ -35,14 +78,18 @@ struct PlayerView: View {
             case let .failed(message):
                 errorOverlay(message: message)
             default:
-                if session.isHUDVisible {
-                    PlayerHUDView(session: session, onClose: onClose)
-                        .transition(.opacity)
+                if session.isHUDVisible && !session.isControlsLocked {
+                    PlayerHUDView(
+                        session: session,
+                        lockGlassNamespace: lockGlassNamespace,
+                        onClose: onClose
+                    )
+                    .transition(.opacity)
                 }
             }
         }
-        .statusBarHidden(!session.isHUDVisible)
-        .persistentSystemOverlays(session.isHUDVisible ? .automatic : .hidden)
+        .statusBarHidden(!session.isHUDVisible || session.isControlsLocked)
+        .persistentSystemOverlays(session.isHUDVisible && !session.isControlsLocked ? .automatic : .hidden)
         .sheet(isPresented: $session.isTrackSheetPresented) {
             TrackSelectionSheet(session: session)
         }
@@ -54,6 +101,8 @@ struct PlayerView: View {
             AVPlayerSurfaceView(
                 player: avEngine.player,
                 aspectMode: session.aspectMode,
+                zoomScale: session.videoZoomScale,
+                panOffset: session.videoPanOffset,
                 detachForBackgroundAudio: session.isInBackgroundWithoutPiP,
                 pipToggleRequestID: session.pipToggleRequestID,
                 onPiPPossibilityChanged: { possible in
