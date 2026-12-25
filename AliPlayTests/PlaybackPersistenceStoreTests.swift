@@ -7,16 +7,18 @@ final class PlaybackPersistenceStoreTests: XCTestCase {
     private var tempDir: URL!
     private var storageURL: URL!
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("AliPlayTests-\(UUID().uuidString)", isDirectory: true)
-        try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
         storageURL = tempDir.appendingPathComponent("records.json")
     }
 
-    override func tearDown() {
-        try? FileManager.default.removeItem(at: tempDir)
-        super.tearDown()
+    override func tearDown() async throws {
+        if let tempDir {
+            try? FileManager.default.removeItem(at: tempDir)
+        }
+        try await super.tearDown()
     }
 
     func testResumePositionPersistsAcrossStoreReload() {
