@@ -24,7 +24,7 @@ struct AliPlayApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootContainerView(settings: settings, coordinator: coordinator)
+            let root = RootContainerView(settings: settings, coordinator: coordinator)
                 .preferredColorScheme(UITestSupport.forcedColorScheme)
                 .onOpenURL { url in
                     coordinator.openVideoURL(url)
@@ -32,6 +32,12 @@ struct AliPlayApp: App {
                 .task {
                     await UITestSupport.bootstrapIfNeeded(coordinator: coordinator)
                 }
+
+            if let forcedSize = UITestSupport.forcedDynamicTypeSize {
+                root.environment(\.dynamicTypeSize, forcedSize)
+            } else {
+                root
+            }
         }
     }
 }

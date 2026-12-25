@@ -27,6 +27,19 @@ enum UITestSupport {
         return nil
     }
 
+    static var forcedDynamicTypeSize: DynamicTypeSize? {
+        guard isUITestMode else { return nil }
+        let args = ProcessInfo.processInfo.arguments
+        if let idx = args.firstIndex(of: "-AliPlayDynamicType"), idx + 1 < args.count {
+            switch args[idx + 1].lowercased() {
+            case "ax5": return .accessibility5
+            case "ax3": return .accessibility3
+            default: return nil
+            }
+        }
+        return nil
+    }
+
     static var autoOpenVariant: String? {
         guard isUITestMode else { return nil }
         let args = ProcessInfo.processInfo.arguments
@@ -71,10 +84,29 @@ enum UITestSupport {
         await ensureSampleVideo(at: busyURL, pattern: .busyBars)
 
         if shouldSeedPopulated {
-            let r1 = coordinator.persistence.upsertProgress(
+            let darkSize = fileSize(darkURL)
+            let busySize = fileSize(busyURL)
+            let brightSize = fileSize(brightURL)
+
+            // Pre-populate deterministic 16:9 thumbnails BEFORE inserting records so every card paints instantly.
+            let darkID = PlaybackPersistenceStore.stableRecordID(for: darkURL, fileSizeBytes: darkSize)
+            let busyID = PlaybackPersistenceStore.stableRecordID(for: busyURL, fileSizeBytes: busySize)
+            let brightID = PlaybackPersistenceStore.stableRecordID(for: brightURL, fileSizeBytes: brightSize)
+
+            if let d1 = renderThumbnailJPEG(pattern: .darkCinema) {
+                await ThumbnailCache.shared.store(imageData: d1, for: darkID)
+            }
+            if let d2 = renderThumbnailJPEG(pattern: .busyBars) {
+                await ThumbnailCache.shared.store(imageData: d2, for: busyID)
+            }
+            if let d3 = renderThumbnailJPEG(pattern: .brightWhite) {
+                await ThumbnailCache.shared.store(imageData: d3, for: brightID)
+            }
+
+            _ = coordinator.persistence.upsertProgress(
                 url: darkURL,
                 displayTitle: "Desert Horizon",
-                fileSizeBytes: fileSize(darkURL),
+                fileSizeBytes: darkSize,
                 position: 142,
                 duration: 420,
                 speed: 1.0,
@@ -89,10 +121,10 @@ enum UITestSupport {
                 verifiedHDR: .hdr10,
                 captureBookmark: false
             )
-            let r2 = coordinator.persistence.upsertProgress(
+            _ = coordinator.persistence.upsertProgress(
                 url: busyURL,
                 displayTitle: "Studio Color Reference",
-                fileSizeBytes: fileSize(busyURL),
+                fileSizeBytes: busySize,
                 position: 65,
                 duration: 210,
                 speed: 1.25,
@@ -110,7 +142,7 @@ enum UITestSupport {
             let r3 = coordinator.persistence.upsertProgress(
                 url: brightURL,
                 displayTitle: "Arctic Daylight",
-                fileSizeBytes: fileSize(brightURL),
+                fileSizeBytes: brightSize,
                 position: 175,
                 duration: 180,
                 speed: 1.0,
@@ -126,17 +158,6 @@ enum UITestSupport {
                 captureBookmark: false
             )
             coordinator.persistence.setWatched(true, for: r3.id)
-
-            // Seed crisp deterministic 16:9 thumbnails directly into cache for instant test rendering.
-            if let d1 = renderThumbnailJPEG(pattern: .darkCinema) {
-                await ThumbnailCache.shared.store(imageData: d1, for: r1.id)
-            }
-            if let d2 = renderThumbnailJPEG(pattern: .busyBars) {
-                await ThumbnailCache.shared.store(imageData: d2, for: r2.id)
-            }
-            if let d3 = renderThumbnailJPEG(pattern: .brightWhite) {
-                await ThumbnailCache.shared.store(imageData: d3, for: r3.id)
-            }
         }
 
         if let variant = autoOpenVariant {

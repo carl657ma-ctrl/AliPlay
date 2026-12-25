@@ -167,6 +167,7 @@ struct PlayerView: View {
                 .fill(Color(white: 0.11))
         )
         .padding(AliPlayDesign.Spacing.xLarge)
+        .environment(\.colorScheme, .dark)
     }
 
     private func errorOverlay(message: String) -> some View {
@@ -206,5 +207,6 @@ struct PlayerView: View {
                 .fill(Color(white: 0.11))
         )
         .padding(AliPlayDesign.Spacing.xLarge)
+        .environment(\.colorScheme, .dark)
     }
 }

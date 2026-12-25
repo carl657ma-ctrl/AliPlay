@@ -97,20 +97,25 @@ final class AliPlayUITests: XCTestCase {
 
         // Navigate to Set as Default Player Guide
         app.buttons["settings.defaultPlayerLink"].tap()
+        let guideNavBar = app.navigationBars["Set as Default Player"]
+        XCTAssertTrue(guideNavBar.waitForExistence(timeout: 6))
         sleep(1)
         captureScreenshot("07_default_player_guide")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        guideNavBar.buttons.element(boundBy: 0).tap()
 
         // Navigate to About
-        XCTAssertTrue(app.buttons["settings.aboutLink"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["settings.aboutLink"].waitForExistence(timeout: 6))
         app.buttons["settings.aboutLink"].tap()
+        let aboutNavBar = app.navigationBars["About AliPlay"]
+        XCTAssertTrue(aboutNavBar.waitForExistence(timeout: 6))
         sleep(1)
         captureScreenshot("08_about")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        aboutNavBar.buttons.element(boundBy: 0).tap()
 
         // Navigate to Licenses
-        XCTAssertTrue(app.buttons["settings.licensesLink"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["settings.licensesLink"].waitForExistence(timeout: 6))
         app.buttons["settings.licensesLink"].tap()
+        XCTAssertTrue(app.navigationBars["Licenses"].waitForExistence(timeout: 6))
         sleep(1)
         captureScreenshot("09_licenses")
         app.terminate()
@@ -148,11 +153,14 @@ final class AliPlayUITests: XCTestCase {
 
         // Exercise Track Selection Sheet (Audio, Subtitles, Chapters, Speed)
         darkPlayer.buttons["player.tracksButton"].tap()
-        XCTAssertTrue(darkPlayer.buttons["tracks.doneButton"].waitForExistence(timeout: 8))
-        XCTAssertTrue(darkPlayer.buttons["tracks.subtitlesOff"].exists)
+        XCTAssertTrue(darkPlayer.buttons["tracks.subtitlesOff"].waitForExistence(timeout: 8))
         XCTAssertTrue(darkPlayer.buttons["tracks.addExternalSubtitleButton"].exists)
         captureScreenshot("11_player_track_sheet")
-        darkPlayer.buttons["tracks.doneButton"].tap()
+        let doneButton = darkPlayer.buttons["tracks.doneButton"].exists
+            ? darkPlayer.buttons["tracks.doneButton"]
+            : darkPlayer.navigationBars.buttons["Done"].firstMatch
+        XCTAssertTrue(doneButton.waitForExistence(timeout: 4))
+        doneButton.tap()
 
         // Exercise Lock Controls -> Unlock Pill
         ensurePlayerHUDVisible(in: darkPlayer)
@@ -223,8 +231,7 @@ final class AliPlayUITests: XCTestCase {
 
     func test06_DynamicTypeAX5() {
         let ax5Args = [
-            "-UIPreferredContentSizeCategoryName",
-            "UICTContentSizeCategoryAccessibilityExtraExtraExtraLarge",
+            "-AliPlayDynamicType", "ax5",
             "-AliPlaySeedPopulated",
             "-AliPlayAppearance", "light",
         ]

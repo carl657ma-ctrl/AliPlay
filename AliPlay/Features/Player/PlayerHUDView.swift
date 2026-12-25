@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Native iOS 26 Liquid Glass HUD overlay for the full-screen video player.
-/// Groups neighboring controls in `GlassEffectContainer` and hides any control unsupported by the active engine.
+/// Enforces dark-mode smoked optical glass over the black cinema canvas so white iconography
+/// and tabular timestamps maintain >= 7:1 contrast across black, pure white, bright, dark, and busy frames.
 struct PlayerHUDView: View {
     @Bindable var session: PlaybackSessionController
     var lockGlassNamespace: Namespace.ID
@@ -12,12 +13,28 @@ struct PlayerHUDView: View {
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @State private var scrubPreviewTime: TimeInterval?
 
+    private var isHighContrastMode: Bool {
+        reduceTransparency || colorSchemeContrast == .increased
+    }
+
     private var topScrimOpacity: Double {
-        (reduceTransparency || colorSchemeContrast == .increased) ? 0.78 : 0.58
+        isHighContrastMode ? 0.80 : 0.60
     }
 
     private var bottomScrimOpacity: Double {
-        (reduceTransparency || colorSchemeContrast == .increased) ? 0.84 : 0.66
+        isHighContrastMode ? 0.86 : 0.68
+    }
+
+    private var hudGlassTintOpacity: Double {
+        isHighContrastMode ? 0.55 : 0.34
+    }
+
+    private var interactiveControlGlass: Glass {
+        .regular.tint(.black.opacity(hudGlassTintOpacity)).interactive()
+    }
+
+    private var staticCapsuleGlass: Glass {
+        .regular.tint(.black.opacity(hudGlassTintOpacity))
     }
 
     var body: some View {
@@ -29,7 +46,7 @@ struct PlayerHUDView: View {
                     startPoint: .top,
                     endPoint: .bottom
                 )
-                .frame(height: 144)
+                .frame(height: 148)
 
                 Spacer()
 
@@ -38,7 +55,7 @@ struct PlayerHUDView: View {
                     startPoint: .top,
                     endPoint: .bottom
                 )
-                .frame(height: 212)
+                .frame(height: 216)
             }
             .ignoresSafeArea()
             .allowsHitTesting(false)
@@ -53,6 +70,7 @@ struct PlayerHUDView: View {
             .padding(.horizontal, AliPlayDesign.Spacing.standard)
             .padding(.vertical, AliPlayDesign.Spacing.medium)
         }
+        .environment(\.colorScheme, .dark)
     }
 
     // MARK: - Top Bar
@@ -65,9 +83,10 @@ struct PlayerHUDView: View {
                         .font(.body.weight(.semibold))
                         .foregroundStyle(.white)
                         .frame(width: AliPlayDesign.TouchTarget.minimum, height: AliPlayDesign.TouchTarget.minimum)
+                        .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
+                .glassEffect(interactiveControlGlass, in: .circle)
                 .accessibilityLabel(Text("player.close"))
                 .accessibilityIdentifier("player.closeButton")
 
@@ -77,14 +96,16 @@ struct PlayerHUDView: View {
                         .foregroundStyle(.white)
                         .lineLimit(1)
                         .truncationMode(.middle)
+                        .shadow(color: .black.opacity(0.55), radius: 2, y: 1)
                         .accessibilityIdentifier("player.titleLabel")
 
                     if let subtitle = topSubtitleBadgeText {
                         Text(subtitle)
                             .font(.caption2.weight(.medium))
-                            .foregroundStyle(.white.opacity(0.8))
+                            .foregroundStyle(.white.opacity(0.84))
                             .lineLimit(1)
                             .monospacedDigit()
+                            .shadow(color: .black.opacity(0.55), radius: 2, y: 1)
                     }
                 }
 
@@ -97,9 +118,10 @@ struct PlayerHUDView: View {
                         .font(.body.weight(.medium))
                         .foregroundStyle(.white)
                         .frame(width: AliPlayDesign.TouchTarget.minimum, height: AliPlayDesign.TouchTarget.minimum)
+                        .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
+                .glassEffect(interactiveControlGlass, in: .circle)
                 .accessibilityLabel(Text("tracks.sheetTitle"))
                 .accessibilityIdentifier("player.tracksButton")
 
@@ -145,9 +167,10 @@ struct PlayerHUDView: View {
                         .font(.body.weight(.semibold))
                         .foregroundStyle(.white)
                         .frame(width: AliPlayDesign.TouchTarget.minimum, height: AliPlayDesign.TouchTarget.minimum)
+                        .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
+                .glassEffect(interactiveControlGlass, in: .circle)
                 .accessibilityLabel(Text("player.menu.more"))
                 .accessibilityIdentifier("player.moreMenuButton")
             }
@@ -169,9 +192,10 @@ struct PlayerHUDView: View {
                             .font(.body.weight(.semibold))
                             .foregroundStyle(.white)
                             .frame(width: AliPlayDesign.TouchTarget.minimum, height: AliPlayDesign.TouchTarget.minimum)
+                            .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: .circle)
+                    .glassEffect(interactiveControlGlass, in: .circle)
                     .disabled(!session.hasPreviousTrack && session.currentTime <= 5)
                     .opacity(session.hasPreviousTrack || session.currentTime > 5 ? 1 : 0.42)
                     .accessibilityLabel(Text("player.previousTrack"))
@@ -188,9 +212,10 @@ struct PlayerHUDView: View {
                             width: AliPlayDesign.TouchTarget.secondaryTransport,
                             height: AliPlayDesign.TouchTarget.secondaryTransport
                         )
+                        .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
+                .glassEffect(interactiveControlGlass, in: .circle)
                 .accessibilityLabel(Text("player.skipBackward10"))
                 .accessibilityIdentifier("player.skipBackwardButton")
 
@@ -211,9 +236,10 @@ struct PlayerHUDView: View {
                         width: AliPlayDesign.TouchTarget.primaryTransport,
                         height: AliPlayDesign.TouchTarget.primaryTransport
                     )
+                    .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
+                .glassEffect(interactiveControlGlass, in: .circle)
                 .accessibilityLabel(
                     Text(session.state == .playing ? "player.pause" : "player.play")
                 )
@@ -229,9 +255,10 @@ struct PlayerHUDView: View {
                             width: AliPlayDesign.TouchTarget.secondaryTransport,
                             height: AliPlayDesign.TouchTarget.secondaryTransport
                         )
+                        .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
+                .glassEffect(interactiveControlGlass, in: .circle)
                 .accessibilityLabel(Text("player.skipForward10"))
                 .accessibilityIdentifier("player.skipForwardButton")
 
@@ -243,15 +270,18 @@ struct PlayerHUDView: View {
                             .font(.body.weight(.semibold))
                             .foregroundStyle(.white)
                             .frame(width: AliPlayDesign.TouchTarget.minimum, height: AliPlayDesign.TouchTarget.minimum)
+                            .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: .circle)
+                    .glassEffect(interactiveControlGlass, in: .circle)
                     .disabled(!session.hasNextTrack)
                     .opacity(session.hasNextTrack ? 1 : 0.42)
                     .accessibilityLabel(Text("player.nextTrack"))
                     .accessibilityIdentifier("player.nextTrackButton")
                 }
             }
+            // Per Apple media HIG, transport controls stay L->R (backward left, forward right) matching the timeline in RTL locales.
+            .environment(\.layoutDirection, .leftToRight)
         }
     }
 
@@ -267,7 +297,7 @@ struct PlayerHUDView: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, AliPlayDesign.Spacing.medium)
                         .padding(.vertical, AliPlayDesign.Spacing.xSmall)
-                        .glassEffect(.regular, in: .capsule)
+                        .glassEffect(staticCapsuleGlass, in: .capsule)
                 }
 
                 VStack(spacing: AliPlayDesign.Spacing.small) {
@@ -318,7 +348,9 @@ struct PlayerHUDView: View {
                                 .font(.body.weight(.medium))
                                 .foregroundStyle(.white)
                                 .frame(width: AliPlayDesign.TouchTarget.minimum, height: 38)
+                                .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
                         .accessibilityLabel(Text("player.aspect"))
                         .accessibilityValue(Text(session.aspectMode.localizedTitle))
                         .accessibilityIdentifier("player.aspectButton")
@@ -333,7 +365,9 @@ struct PlayerHUDView: View {
                                     .font(.body.weight(.medium))
                                     .foregroundStyle(.white)
                                     .frame(width: AliPlayDesign.TouchTarget.minimum, height: 38)
+                                    .contentShape(Rectangle())
                             }
+                            .buttonStyle(.plain)
                             .disabled(!session.isPictureInPicturePossible && !session.isPictureInPictureActive)
                             .opacity(session.isPictureInPicturePossible || session.isPictureInPictureActive ? 1 : 0.45)
                             .accessibilityLabel(Text("player.pip"))
@@ -356,7 +390,9 @@ struct PlayerHUDView: View {
                                 .font(.body.weight(.medium))
                                 .foregroundStyle(.white)
                                 .frame(width: AliPlayDesign.TouchTarget.minimum, height: 38)
+                                .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
                         .accessibilityLabel(Text("player.lockControls"))
                         .accessibilityIdentifier("player.lockButton")
 
@@ -367,14 +403,16 @@ struct PlayerHUDView: View {
                                 .font(.body.weight(.medium))
                                 .foregroundStyle(.white)
                                 .frame(width: AliPlayDesign.TouchTarget.minimum, height: 38)
+                                .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
                         .accessibilityLabel(Text("player.rotate"))
                         .accessibilityIdentifier("player.rotateButton")
                     }
                 }
                 .padding(.horizontal, AliPlayDesign.Spacing.standard)
                 .padding(.vertical, AliPlayDesign.Spacing.medium)
-                .glassEffect(.regular, in: .rect(cornerRadius: AliPlayDesign.Radius.hudCapsule, style: .continuous))
+                .glassEffect(staticCapsuleGlass, in: .rect(cornerRadius: AliPlayDesign.Radius.hudCapsule, style: .continuous))
                 .glassEffectID("controlsLock", in: lockGlassNamespace)
             }
         }

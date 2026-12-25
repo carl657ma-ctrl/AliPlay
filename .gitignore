@@ -23,3 +23,7 @@ xcuserdata/
 # SwiftPM local build artifacts
 .build/
 .swiftpm/
+
+# Python bytecode
+__pycache__/
+*.pyc

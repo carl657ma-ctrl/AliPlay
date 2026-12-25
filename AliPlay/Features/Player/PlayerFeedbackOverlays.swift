@@ -7,6 +7,18 @@ struct PlayerFeedbackOverlays: View {
     @Bindable var session: PlaybackSessionController
     var lockGlassNamespace: Namespace.ID
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+
+    private var pillGlass: Glass {
+        let opacity = (reduceTransparency || colorSchemeContrast == .increased) ? 0.55 : 0.36
+        return .regular.tint(.black.opacity(opacity))
+    }
+
+    private var interactivePillGlass: Glass {
+        let opacity = (reduceTransparency || colorSchemeContrast == .increased) ? 0.55 : 0.36
+        return .regular.tint(.black.opacity(opacity)).interactive()
+    }
 
     var body: some View {
         ZStack {
@@ -23,7 +35,7 @@ struct PlayerFeedbackOverlays: View {
                     .foregroundStyle(.white)
                     .padding(.horizontal, AliPlayDesign.Spacing.medium)
                     .padding(.vertical, AliPlayDesign.Spacing.small)
-                    .glassEffect(.regular, in: .capsule)
+                    .glassEffect(pillGlass, in: .capsule)
                     .accessibilityLabel(Text("player.gesture.tempSpeed2x"))
                     .transition(.opacity)
                 } else if session.videoZoomScale > 1.04 && !session.isControlsLocked {
@@ -40,9 +52,10 @@ struct PlayerFeedbackOverlays: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, AliPlayDesign.Spacing.medium)
                         .padding(.vertical, AliPlayDesign.Spacing.small)
+                        .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: .capsule)
+                    .glassEffect(interactivePillGlass, in: .capsule)
                     .accessibilityLabel(Text("player.gesture.resetZoom"))
                     .accessibilityIdentifier("player.resetZoomButton")
                     .transition(.opacity)
@@ -79,11 +92,11 @@ struct PlayerFeedbackOverlays: View {
                     Text(formattedScrubDelta(session.gestureScrubDelta))
                         .font(.subheadline.weight(.medium))
                         .monospacedDigit()
-                        .foregroundStyle(.white.opacity(0.8))
+                        .foregroundStyle(.white.opacity(0.84))
                 }
                 .padding(.horizontal, AliPlayDesign.Spacing.large)
                 .padding(.vertical, AliPlayDesign.Spacing.medium)
-                .glassEffect(.regular, in: .rect(cornerRadius: AliPlayDesign.Radius.banner, style: .continuous))
+                .glassEffect(pillGlass, in: .rect(cornerRadius: AliPlayDesign.Radius.banner, style: .continuous))
                 .allowsHitTesting(false)
                 .transition(.opacity)
             }
@@ -110,9 +123,10 @@ struct PlayerFeedbackOverlays: View {
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, AliPlayDesign.Spacing.standard)
                                 .frame(minHeight: AliPlayDesign.TouchTarget.minimum)
+                                .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
-                        .glassEffect(.regular.interactive(), in: .capsule)
+                        .glassEffect(interactivePillGlass, in: .capsule)
                         .glassEffectID("controlsLock", in: lockGlassNamespace)
                         .accessibilityIdentifier("player.unlockButton")
                     }
@@ -121,6 +135,7 @@ struct PlayerFeedbackOverlays: View {
                 .transition(.opacity)
             }
         }
+        .environment(\.colorScheme, .dark)
         .animation(AliPlayDesign.standardAnimation(reduceMotion: reduceMotion), value: session.cumulativeSkipDelta != 0)
         .animation(AliPlayDesign.standardAnimation(reduceMotion: reduceMotion), value: session.isTemporaryDoubleSpeedActive)
         .animation(AliPlayDesign.standardAnimation(reduceMotion: reduceMotion), value: session.activeGestureGauge != nil)
@@ -138,7 +153,7 @@ struct PlayerFeedbackOverlays: View {
         .foregroundStyle(.white)
         .padding(.horizontal, AliPlayDesign.Spacing.standard)
         .padding(.vertical, AliPlayDesign.Spacing.medium)
-        .glassEffect(.regular, in: .capsule)
+        .glassEffect(pillGlass, in: .capsule)
     }
 
     private func gaugePill(_ gauge: GestureGaugeState) -> some View {
@@ -185,7 +200,7 @@ struct PlayerFeedbackOverlays: View {
         }
         .padding(.horizontal, AliPlayDesign.Spacing.standard)
         .padding(.vertical, AliPlayDesign.Spacing.medium)
-        .glassEffect(.regular, in: .capsule)
+        .glassEffect(pillGlass, in: .capsule)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(labelKey))
         .accessibilityValue(Text("\(percent)%"))
