@@ -3,7 +3,8 @@ import Observation
 import UIKit
 
 /// Single observable playback session controller driving the shared Player UI,
-/// engine lifecycle, resume persistence, HUD auto-hide, background audio, and PiP state.
+/// dual-engine probing & automatic AVFoundation -> libmpv fallback, resume persistence,
+/// HUD auto-hide, background audio, external subtitles, and PiP state.
 @MainActor
 @Observable
 public final class PlaybackSessionController {
@@ -77,17 +78,22 @@ public final class PlaybackSessionController {
     public var isPictureInPictureActive: Bool = false
     public var isInBackgroundWithoutPiP: Bool = false
     public var pipToggleRequestID: UUID?
+    public var subtitleErrorMessage: String?
 
     public private(set) var avFoundationEngine: AVFoundationPlayerEngine?
+    public private(set) var mpvEngine: MPVPlayerEngine?
 
     private var activeEngine: (any PlayerEngine)?
     private var preparedFile: PreparedMediaFile?
+    private var externalSubtitleLeases: [SecurityScopedResourceLease] = []
     private let audioCoordinator = AudioSessionCoordinator()
     private var loadTask: Task<Void, Never>?
+    private var fallbackTask: Task<Void, Never>?
     private var autoHideTask: Task<Void, Never>?
     private var lifecycleObservers: [NSObjectProtocol] = []
     private var wasPlayingBeforeInterruption = false
     private var lastPersistTimestamp: Date = .distantPast
+    private var hasAttemptedMPVFallback = false
     private var isClosed = false
 
     public init(settings: AppSettings, persistence: PlaybackPersistenceStore) {
@@ -100,8 +106,10 @@ public final class PlaybackSessionController {
 
     public func open(url: URL, startOver: Bool = false) {
         loadTask?.cancel()
+        fallbackTask?.cancel()
         teardownActivePlayback(persistProgress: activeURL != nil)
         isClosed = false
+        hasAttemptedMPVFallback = false
 
         activeURL = url
         displayTitle = url.deletingPathExtension().lastPathComponent
@@ -194,6 +202,47 @@ public final class PlaybackSessionController {
         persistCurrentState(captureBookmark: false)
     }
 
+    /// Attaches a manually selected external subtitle file.
+    /// If AVFoundation is active, transitions seamlessly to libmpv at the exact current timestamp with the subtitle attached.
+    public func attachExternalSubtitle(url: URL) {
+        let lease = SecurityScopedResourceLease(url: url)
+        externalSubtitleLeases.append(lease)
+
+        if let mpv = mpvEngine {
+            do {
+                try mpv.addExternalSubtitle(url: url)
+                subtitleErrorMessage = nil
+            } catch {
+                subtitleErrorMessage = error.localizedDescription
+            }
+            return
+        }
+
+        // Transition seamlessly from AVFoundation -> libmpv while preserving position, speed, and audio language.
+        let candidate = ExternalSubtitleCandidate(
+            url: url,
+            languageCode: SubtitleDiscovery.inferLanguageCode(from: url.deletingPathExtension().lastPathComponent),
+            displayTitle: url.deletingPathExtension().lastPathComponent,
+            isArabic: false,
+            priorityScore: 100
+        )
+        let wasPlaying = (state == .playing)
+        let savedPos = currentTime
+        let savedAudioLang = audioTracks.first(where: { $0.id == selectedAudioTrackID })?.languageCode
+
+        fallbackTask?.cancel()
+        fallbackTask = Task { [weak self] in
+            guard let self else { return }
+            await self.switchToMPVEngine(
+                startPosition: savedPos,
+                autoPlay: wasPlaying,
+                preferredAudioLanguage: savedAudioLang,
+                preferredSubtitleLanguage: nil,
+                initialExternalSubtitles: [candidate]
+            )
+        }
+    }
+
     public func stepFrame(forward: Bool) {
         activeEngine?.stepFrame(forward: forward)
         cancelAutoHide()
@@ -237,6 +286,8 @@ public final class PlaybackSessionController {
         isClosed = true
         loadTask?.cancel()
         loadTask = nil
+        fallbackTask?.cancel()
+        fallbackTask = nil
         cancelAutoHide()
         teardownActivePlayback(persistProgress: true)
         for observer in lifecycleObservers {
@@ -245,7 +296,7 @@ public final class PlaybackSessionController {
         lifecycleObservers.removeAll()
     }
 
-    // MARK: - Internal Load Pipeline
+    // MARK: - Probing & Dual-Engine Load Pipeline
 
     private func performLoad(url: URL, startOver: Bool) async {
         do {
@@ -270,52 +321,126 @@ public final class PlaybackSessionController {
                     resumeEnabled: settings.resumePlayback
                 )
 
-            if let existingRecord {
-                if let savedSpeed = PlaybackSpeed(rawValue: existingRecord.playbackSpeed) {
-                    playbackSpeed = savedSpeed
-                } else {
-                    playbackSpeed = settings.defaultPlaybackSpeed
-                }
-                subtitleSize = existingRecord.subtitleSize
-                subtitleBackgroundEnabled = existingRecord.subtitleBackgroundEnabled
-                subtitleDelay = existingRecord.subtitleDelay
-            } else {
-                playbackSpeed = settings.defaultPlaybackSpeed
-                subtitleSize = settings.subtitleSize
-                subtitleBackgroundEnabled = true
-                subtitleDelay = 0
-            }
+            applyInitialPreferences(from: existingRecord)
 
-            let engine = AVFoundationPlayerEngine()
-            engine.delegate = self
-            engine.aspectMode = aspectMode
-            engine.subtitleSize = subtitleSize
-            engine.subtitleBackgroundEnabled = subtitleBackgroundEnabled
-            engine.setBackgroundAudioEnabled(settings.backgroundAudio)
-            engine.setRate(playbackSpeed.rawValue)
-
-            self.avFoundationEngine = engine
-            self.activeEngine = engine
-            self.engineKind = engine.kind
-            self.capabilities = engine.capabilities
+            // Probe actual container bytes, tracks, codecs, and matching external sidecar subtitles.
+            let probe = await MediaProber.probe(url: prepared.url)
+            try Task.checkCancellation()
 
             activateAudioSession()
 
-            try await engine.load(url: prepared.url, startPosition: startPos, autoPlay: true)
-            try Task.checkCancellation()
-
-            // Restore preferred tracks when reopening a previously played file.
-            if let existingRecord {
-                if let savedAudioID = existingRecord.preferredAudioTrackID,
-                   engine.audioTracks.contains(where: { $0.id == savedAudioID }) {
-                    engine.selectAudioTrack(id: savedAudioID)
+            switch probe.recommendedEngine {
+            case .avFoundation:
+                do {
+                    try await startAVFoundation(
+                        url: prepared.url,
+                        startPosition: startPos,
+                        autoPlay: true,
+                        existingRecord: existingRecord
+                    )
+                } catch is CancellationError {
+                    return
+                } catch {
+                    // Automatic fallback: AVFoundation failed -> try libmpv seamlessly at same position!
+                    hasAttemptedMPVFallback = true
+                    await switchToMPVEngine(
+                        startPosition: startPos,
+                        autoPlay: true,
+                        preferredAudioLanguage: existingRecord?.preferredAudioLanguage,
+                        preferredSubtitleLanguage: existingRecord?.preferredSubtitleLanguage,
+                        initialExternalSubtitles: probe.discoveredSubtitles
+                    )
                 }
-                if let savedSubID = existingRecord.preferredSubtitleTrackID,
-                   engine.subtitleTracks.contains(where: { $0.id == savedSubID }) {
-                    engine.selectSubtitleTrack(id: savedSubID)
-                }
+            case .mpv:
+                hasAttemptedMPVFallback = true
+                await switchToMPVEngine(
+                    startPosition: startPos,
+                    autoPlay: true,
+                    preferredAudioLanguage: existingRecord?.preferredAudioLanguage,
+                    preferredSubtitleLanguage: existingRecord?.preferredSubtitleLanguage,
+                    initialExternalSubtitles: probe.discoveredSubtitles
+                )
             }
+        } catch is CancellationError {
+            return
+        } catch {
+            if !isClosed {
+                state = .failed(error.localizedDescription)
+                isHUDVisible = true
+            }
+        }
+    }
 
+    private func startAVFoundation(
+        url: URL,
+        startPosition: TimeInterval,
+        autoPlay: Bool,
+        existingRecord: PlaybackRecord?
+    ) async throws {
+        stopCurrentEngineOnly()
+
+        let engine = AVFoundationPlayerEngine()
+        engine.delegate = self
+        engine.aspectMode = aspectMode
+        engine.subtitleSize = subtitleSize
+        engine.subtitleBackgroundEnabled = subtitleBackgroundEnabled
+        engine.setBackgroundAudioEnabled(settings.backgroundAudio)
+        engine.setRate(playbackSpeed.rawValue)
+
+        avFoundationEngine = engine
+        mpvEngine = nil
+        activeEngine = engine
+        engineKind = engine.kind
+        capabilities = engine.capabilities
+
+        try await engine.load(url: url, startPosition: startPosition, autoPlay: autoPlay)
+        try Task.checkCancellation()
+
+        restoreTrackPreferences(on: engine, record: existingRecord, audioLang: existingRecord?.preferredAudioLanguage, subLang: existingRecord?.preferredSubtitleLanguage)
+        syncEngineSnapshot(engine)
+        persistCurrentState(captureBookmark: true)
+        syncNowPlaying()
+        scheduleAutoHideIfPlaying()
+    }
+
+    private func switchToMPVEngine(
+        startPosition: TimeInterval,
+        autoPlay: Bool,
+        preferredAudioLanguage: String?,
+        preferredSubtitleLanguage: String?,
+        initialExternalSubtitles: [ExternalSubtitleCandidate]
+    ) async {
+        guard !isClosed, let url = preparedFile?.url ?? activeURL else { return }
+
+        stopCurrentEngineOnly()
+        state = .loading
+
+        let engine = MPVPlayerEngine()
+        engine.delegate = self
+        engine.aspectMode = aspectMode
+        engine.subtitleSize = subtitleSize
+        engine.subtitleBackgroundEnabled = subtitleBackgroundEnabled
+        engine.subtitleDelay = subtitleDelay
+        engine.setBackgroundAudioEnabled(settings.backgroundAudio)
+        engine.setRate(playbackSpeed.rawValue)
+        engine.queueInitialExternalSubtitles(initialExternalSubtitles)
+
+        mpvEngine = engine
+        avFoundationEngine = nil
+        activeEngine = engine
+        engineKind = engine.kind
+        capabilities = engine.capabilities
+
+        do {
+            try await engine.load(url: url, startPosition: startPosition, autoPlay: autoPlay)
+            guard !isClosed else { return }
+            let existing = persistence.record(for: url, fileSizeBytes: fileSizeBytes)
+            restoreTrackPreferences(
+                on: engine,
+                record: existing,
+                audioLang: preferredAudioLanguage,
+                subLang: initialExternalSubtitles.isEmpty ? preferredSubtitleLanguage : nil
+            )
             syncEngineSnapshot(engine)
             persistCurrentState(captureBookmark: true)
             syncNowPlaying()
@@ -330,20 +455,71 @@ public final class PlaybackSessionController {
         }
     }
 
+    private func applyInitialPreferences(from existingRecord: PlaybackRecord?) {
+        if let existingRecord {
+            if let savedSpeed = PlaybackSpeed(rawValue: existingRecord.playbackSpeed) {
+                playbackSpeed = savedSpeed
+            } else {
+                playbackSpeed = settings.defaultPlaybackSpeed
+            }
+            subtitleSize = existingRecord.subtitleSize
+            subtitleBackgroundEnabled = existingRecord.subtitleBackgroundEnabled
+            subtitleDelay = existingRecord.subtitleDelay
+        } else {
+            playbackSpeed = settings.defaultPlaybackSpeed
+            subtitleSize = settings.subtitleSize
+            subtitleBackgroundEnabled = true
+            subtitleDelay = 0
+        }
+    }
+
+    private func restoreTrackPreferences(
+        on engine: any PlayerEngine,
+        record: PlaybackRecord?,
+        audioLang: String?,
+        subLang: String?
+    ) {
+        if let savedAudioID = record?.preferredAudioTrackID,
+           engine.audioTracks.contains(where: { $0.id == savedAudioID }) {
+            engine.selectAudioTrack(id: savedAudioID)
+        } else if let audioLang,
+                  let match = engine.audioTracks.first(where: { $0.languageCode?.caseInsensitiveCompare(audioLang) == .orderedSame }) {
+            engine.selectAudioTrack(id: match.id)
+        }
+
+        if let savedSubID = record?.preferredSubtitleTrackID,
+           engine.subtitleTracks.contains(where: { $0.id == savedSubID }) {
+            engine.selectSubtitleTrack(id: savedSubID)
+        } else if let subLang,
+                  let match = engine.subtitleTracks.first(where: { $0.languageCode?.caseInsensitiveCompare(subLang) == .orderedSame }) {
+            engine.selectSubtitleTrack(id: match.id)
+        }
+    }
+
+    private func stopCurrentEngineOnly() {
+        activeEngine?.delegate = nil
+        activeEngine?.stop()
+        activeEngine = nil
+        avFoundationEngine = nil
+        mpvEngine = nil
+        isPictureInPictureActive = false
+        isPictureInPicturePossible = false
+        isInBackgroundWithoutPiP = false
+    }
+
     private func teardownActivePlayback(persistProgress: Bool) {
         if persistProgress {
             persistCurrentState(captureBookmark: false)
         }
         cancelAutoHide()
         audioCoordinator.deactivate()
-        activeEngine?.stop()
-        activeEngine = nil
-        avFoundationEngine = nil
+        stopCurrentEngineOnly()
         preparedFile?.lease.release()
         preparedFile = nil
-        isPictureInPictureActive = false
-        isPictureInPicturePossible = false
-        isInBackgroundWithoutPiP = false
+        for lease in externalSubtitleLeases {
+            lease.release()
+        }
+        externalSubtitleLeases.removeAll()
     }
 
     private func syncEngineSnapshot(_ engine: any PlayerEngine) {
@@ -459,9 +635,11 @@ public final class PlaybackSessionController {
             Task { @MainActor [weak self] in
                 guard let self, !self.isClosed else { return }
                 self.persistCurrentState(captureBookmark: false)
-                if self.settings.backgroundAudio {
+                if let mpv = self.mpvEngine {
+                    mpv.setBackgroundAudioEnabled(self.settings.backgroundAudio)
+                    mpv.handleAppBackgroundStateChanged(isBackgrounded: true)
+                } else if self.settings.backgroundAudio {
                     if !self.isPictureInPictureActive {
-                        // Detach AVPlayerLayer so AVPlayer continues audio playback cleanly in background.
                         self.isInBackgroundWithoutPiP = true
                     }
                 } else if !self.isPictureInPictureActive {
@@ -480,6 +658,7 @@ public final class PlaybackSessionController {
                 guard let self, !self.isClosed else { return }
                 self.isInBackgroundWithoutPiP = false
                 self.activeEngine?.setBackgroundAudioEnabled(self.settings.backgroundAudio)
+                self.mpvEngine?.handleAppBackgroundStateChanged(isBackgrounded: false)
             }
         }
         lifecycleObservers.append(fgObs)
@@ -499,6 +678,7 @@ public final class PlaybackSessionController {
 
 extension PlaybackSessionController: PlayerEngineDelegate {
     public func playerEngine(_ engine: any PlayerEngine, didChangeState state: PlaybackState) {
+        guard engine === activeEngine else { return }
         self.state = state
         syncNowPlaying()
         if state == .playing {
@@ -511,6 +691,7 @@ extension PlaybackSessionController: PlayerEngineDelegate {
     }
 
     public func playerEngine(_ engine: any PlayerEngine, didUpdateTime currentTime: TimeInterval, duration: TimeInterval) {
+        guard engine === activeEngine else { return }
         if !isScrubbing {
             self.currentTime = currentTime
         }
@@ -522,10 +703,12 @@ extension PlaybackSessionController: PlayerEngineDelegate {
     }
 
     public func playerEngineDidUpdateTracks(_ engine: any PlayerEngine) {
+        guard engine === activeEngine else { return }
         syncEngineSnapshot(engine)
     }
 
     public func playerEngineDidFinishPlayback(_ engine: any PlayerEngine) {
+        guard engine === activeEngine else { return }
         persistCurrentState(captureBookmark: false)
         if loopMode == .one {
             startOver()
@@ -535,7 +718,27 @@ extension PlaybackSessionController: PlayerEngineDelegate {
     }
 
     public func playerEngine(_ engine: any PlayerEngine, didEncounterFallbackWorthyFailure reason: String) {
-        // Stage 3 attaches automatic AVFoundation -> MPVPlayerEngine fallback right here.
+        guard engine === activeEngine else { return }
+        // Automatic runtime fallback from AVFoundation -> libmpv preserving position and track language!
+        if engine.kind == .avFoundation && !hasAttemptedMPVFallback {
+            hasAttemptedMPVFallback = true
+            let savedPos = currentTime
+            let audioLang = audioTracks.first(where: { $0.id == selectedAudioTrackID })?.languageCode
+            let subLang = subtitleTracks.first(where: { $0.id == selectedSubtitleTrackID })?.languageCode
+            fallbackTask?.cancel()
+            fallbackTask = Task { [weak self] in
+                guard let self else { return }
+                await self.switchToMPVEngine(
+                    startPosition: savedPos,
+                    autoPlay: true,
+                    preferredAudioLanguage: audioLang,
+                    preferredSubtitleLanguage: subLang,
+                    initialExternalSubtitles: []
+                )
+            }
+            return
+        }
+
         if case .failed = state { return }
         state = .failed(reason)
         isHUDVisible = true

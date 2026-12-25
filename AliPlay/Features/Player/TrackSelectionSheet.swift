@@ -4,6 +4,7 @@ import SwiftUI
 struct TrackSelectionSheet: View {
     @Bindable var session: PlaybackSessionController
     @Environment(\.dismiss) private var dismiss
+    @State private var isImportingSubtitle = false
 
     var body: some View {
         NavigationStack {
@@ -24,6 +25,35 @@ struct TrackSelectionSheet: View {
                     .accessibilityIdentifier("tracks.doneButton")
                 }
             }
+            .fileImporter(
+                isPresented: $isImportingSubtitle,
+                allowedContentTypes: MediaFormatRegistry.supportedSubtitleContentTypes,
+                allowsMultipleSelection: false
+            ) { result in
+                switch result {
+                case let .success(urls):
+                    if let first = urls.first {
+                        session.attachExternalSubtitle(url: first)
+                    }
+                case let .failure(error):
+                    session.subtitleErrorMessage = error.localizedDescription
+                }
+            }
+            .alert(
+                Text("error.title"),
+                isPresented: Binding(
+                    get: { session.subtitleErrorMessage != nil },
+                    set: { if !$0 { session.subtitleErrorMessage = nil } }
+                ),
+                actions: {
+                    Button(String(localized: "common.ok"), role: .cancel) {
+                        session.subtitleErrorMessage = nil
+                    }
+                },
+                message: {
+                    Text(session.subtitleErrorMessage ?? "")
+                }
+            )
         }
         .presentationDetents([.medium, .large])
     }
@@ -112,6 +142,13 @@ struct TrackSelectionSheet: View {
                 .accessibilityIdentifier("tracks.subtitle.\(track.index)")
             }
 
+            Button {
+                isImportingSubtitle = true
+            } label: {
+                Label("tracks.addExternalSubtitle", systemImage: "plus.circle")
+            }
+            .accessibilityIdentifier("tracks.addExternalSubtitleButton")
+
             if session.capabilities.supportsSubtitleDelay {
                 HStack {
                     Text("tracks.subtitleDelay")
@@ -128,6 +165,7 @@ struct TrackSelectionSheet: View {
                     .labelsHidden()
                     .accessibilityLabel(Text("tracks.subtitleDelay"))
                 }
+                .accessibilityIdentifier("tracks.subtitleDelayRow")
             }
 
             if session.capabilities.supportsSubtitleStyling {

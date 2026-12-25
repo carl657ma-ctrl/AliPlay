@@ -24,9 +24,8 @@ public final class AppCoordinator {
         lastErrorMessage = nil
 
         if MediaFormatRegistry.isSupportedSubtitle(url: url) {
-            if activeSession != nil {
-                // Stage 3 attaches live external subtitle loading on active playback sessions.
-                lastErrorMessage = String(localized: "error.externalSubRequiresMPV")
+            if let existing = activeSession {
+                existing.attachExternalSubtitle(url: url)
             } else {
                 lastErrorMessage = String(localized: "error.subtitleNeedsVideo")
             }

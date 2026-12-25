@@ -64,6 +64,9 @@ struct PlayerView: View {
                 }
             )
             .ignoresSafeArea()
+        } else if let mpvEngine = session.mpvEngine {
+            MPVMetalSurfaceView(metalLayer: mpvEngine.metalLayer)
+                .ignoresSafeArea()
         }
     }
 

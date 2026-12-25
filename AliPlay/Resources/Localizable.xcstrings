@@ -465,6 +465,22 @@
         }
       }
     },
+    "error.mpvInitFailed": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر تهيئة محرك التشغيل libmpv."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not initialize the libmpv playback engine."
+          }
+        }
+      }
+    },
     "error.noPlayableTracks": {
       "localizations": {
         "ar": {
@@ -1661,6 +1677,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Small"
+          }
+        }
+      }
+    },
+    "tracks.addExternalSubtitle": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة ترجمة خارجية…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add External Subtitle…"
           }
         }
       }

@@ -69,13 +69,26 @@ jobs:
           chmod +x Scripts/verify-icon.sh Scripts/verify-ipa.sh
           ./Scripts/verify-icon.sh AliPlay/Resources/AppIcon.icon
 
+      - name: Cache SwiftPM Dependencies
+        uses: actions/cache@v4
+        with:
+          path: .spm-cache
+          key: spm-macos-26-${{ hashFiles('Package.resolved', 'project.yml') }}
+
       - name: Resolve Pinned Swift Packages
         run: |
           set -euo pipefail
+          RESOLVED_DIR="AliPlay.xcodeproj/project.xcworkspace/xcshareddata/swiftpm"
+          mkdir -p "$RESOLVED_DIR"
+          cp Package.resolved "$RESOLVED_DIR/Package.resolved"
           xcodebuild -resolvePackageDependencies \
             -project AliPlay.xcodeproj \
             -scheme AliPlay \
+            -onlyUsePackageVersionsFromResolvedFile \
             -clonedSourcePackagesDirPath "$PWD/.spm-cache"
+          echo "Verifying pinned MPVKit revision in resolved file:"
+          grep -q "a92e5605ec66108cb9d11ec8e5d9165feba0b255" "$RESOLVED_DIR/Package.resolved"
+          cat "$RESOLVED_DIR/Package.resolved"
 
       - name: Build Unsigned Release iOS App (arm64, iphoneos)
         run: |
