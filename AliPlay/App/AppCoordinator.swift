@@ -9,8 +9,6 @@ public final class AppCoordinator {
     public let persistence: PlaybackPersistenceStore
 
     public private(set) var activeSession: PlaybackSessionController?
-    public var isPresentingSettings = false
-    public var isPresentingDefaultGuide = false
     public var shouldPresentVideoPickerFromIntent = false
     public var lastErrorMessage: String?
 

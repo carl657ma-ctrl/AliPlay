@@ -16,6 +16,13 @@ struct HomeView: View {
         case folder
     }
 
+    private enum HomeSheet: Identifiable {
+        case settings
+        case defaultGuide
+        var id: Self { self }
+    }
+
+    @State private var presentedSheet: HomeSheet?
     @State private var importerMode: ImporterMode = .video
     @State private var isPresentingImporter = false
     @State private var searchText = ""
@@ -92,7 +99,7 @@ struct HomeView: View {
 
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
-                        coordinator.isPresentingSettings = true
+                        presentedSheet = .settings
                     } label: {
                         Image(systemName: "gearshape")
                             .accessibilityLabel(Text("settings.title"))
@@ -118,22 +125,24 @@ struct HomeView: View {
                     coordinator.lastErrorMessage = error.localizedDescription
                 }
             }
-            .sheet(isPresented: $coordinator.isPresentingSettings) {
-                SettingsView(settings: settings, coordinator: coordinator)
-                    .environment(\.dynamicTypeSize, dynamicTypeSize)
-            }
-            .sheet(isPresented: $coordinator.isPresentingDefaultGuide) {
-                NavigationStack {
-                    DefaultPlayerGuideView()
-                        .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button(String(localized: "common.done")) {
-                                    coordinator.isPresentingDefaultGuide = false
+            .sheet(item: $presentedSheet) { sheet in
+                switch sheet {
+                case .settings:
+                    SettingsView(settings: settings, coordinator: coordinator)
+                        .environment(\.dynamicTypeSize, dynamicTypeSize)
+                case .defaultGuide:
+                    NavigationStack {
+                        DefaultPlayerGuideView()
+                            .toolbar {
+                                ToolbarItem(placement: .confirmationAction) {
+                                    Button(String(localized: "common.done")) {
+                                        presentedSheet = nil
+                                    }
                                 }
                             }
-                        }
+                    }
+                    .environment(\.dynamicTypeSize, dynamicTypeSize)
                 }
-                .environment(\.dynamicTypeSize, dynamicTypeSize)
             }
             .alert(
                 Text("error.title"),
@@ -307,7 +316,7 @@ struct HomeView: View {
             }
 
             Button {
-                coordinator.isPresentingDefaultGuide = true
+                presentedSheet = .defaultGuide
             } label: {
                 Label("home.defaultTip.action", systemImage: "arrow.up.forward.app")
                     .font(.subheadline.weight(.semibold))

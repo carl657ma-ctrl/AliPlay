@@ -10,6 +10,28 @@ struct PlayerView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    private enum PlayerSheet: Identifiable {
+        case tracks
+        case inspector
+        var id: Self { self }
+    }
+
+    /// One sheet only: two .sheet modifiers on the same view conflict in SwiftUI
+    /// presentation, the same defect class that broke Home's Open Video picker.
+    private var presentedSheet: Binding<PlayerSheet?> {
+        Binding(
+            get: {
+                if session.isTrackSheetPresented { return .tracks }
+                if session.isInspectorSheetPresented { return .inspector }
+                return nil
+            },
+            set: { newValue in
+                session.isTrackSheetPresented = newValue == .tracks
+                session.isInspectorSheetPresented = newValue == .inspector
+            }
+        )
+    }
+
     var body: some View {
         ZStack {
             Color.black
@@ -86,13 +108,15 @@ struct PlayerView: View {
         }
         .statusBarHidden(!session.isHUDVisible || session.isControlsLocked)
         .persistentSystemOverlays(session.isHUDVisible && !session.isControlsLocked ? .automatic : .hidden)
-        .sheet(isPresented: $session.isTrackSheetPresented) {
-            TrackSelectionSheet(session: session)
-                .environment(\.dynamicTypeSize, dynamicTypeSize)
-        }
-        .sheet(isPresented: $session.isInspectorSheetPresented) {
-            MediaInspectorSheet(session: session)
-                .environment(\.dynamicTypeSize, dynamicTypeSize)
+        .sheet(item: presentedSheet) { sheet in
+            switch sheet {
+            case .tracks:
+                TrackSelectionSheet(session: session)
+                    .environment(\.dynamicTypeSize, dynamicTypeSize)
+            case .inspector:
+                MediaInspectorSheet(session: session)
+                    .environment(\.dynamicTypeSize, dynamicTypeSize)
+            }
         }
     }
 
