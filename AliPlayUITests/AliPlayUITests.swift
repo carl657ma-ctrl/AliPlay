@@ -320,7 +320,7 @@ final class AliPlayUITests: XCTestCase {
         // HUD auto-hides after 3s and simulator launches can be slow: retry the
         // centre tap a few times instead of failing on one missed window.
         for _ in 0..<4 {
-            if app.buttons["player.playPauseButton"].waitForExistence(timeout: 15) {
+            if app.buttons["player.playPauseButton"].waitForExistence(timeout: 8) {
                 return
             }
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
