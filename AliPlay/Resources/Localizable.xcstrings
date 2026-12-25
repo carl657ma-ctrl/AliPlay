@@ -1121,6 +1121,70 @@
         }
       }
     },
+    "intent.continueWatching.description": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استئناف مشاهدة آخر فيديو في AliPlay."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume your most recent video in AliPlay."
+          }
+        }
+      }
+    },
+    "intent.continueWatching.title": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متابعة المشاهدة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue Watching"
+          }
+        }
+      }
+    },
+    "intent.openVideo.description": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح ملف فيديو محلي من تطبيق الملفات في AliPlay."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open a local video file from Files in AliPlay."
+          }
+        }
+      }
+    },
+    "intent.openVideo.title": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح فيديو"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Video"
+          }
+        }
+      }
+    },
     "licenses.aliplay.summary": {
       "localizations": {
         "ar": {
@@ -1181,6 +1245,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cross-format video and subtitle playback core for MKV, AVI, WebM, DTS, and ASS."
+          }
+        }
+      }
+    },
+    "licenses.mediaCrypto.summary": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مكتبات تحليل الأقراص والتشفير المدمجة ضمن حزمة MPVKit بترخيص LGPL."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optical disc demuxing and cryptographic transport libraries bundled inside the LGPL MPVKit distribution."
           }
         }
       }

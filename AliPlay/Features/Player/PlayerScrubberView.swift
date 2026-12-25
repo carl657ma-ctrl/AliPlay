@@ -9,6 +9,7 @@ struct PlayerScrubberView: View {
     let onScrubChanged: (TimeInterval) -> Void
     let onEndScrubbing: (TimeInterval) -> Void
 
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @State private var isDragging = false
     @State private var dragFraction: Double = 0
 
@@ -31,13 +32,13 @@ struct PlayerScrubberView: View {
         VStack(spacing: AliPlayDesign.Spacing.xSmall) {
             GeometryReader { geometry in
                 let width = max(1, geometry.size.width)
-                let trackHeight: CGFloat = isDragging ? 7 : 4.5
+                let trackHeight: CGFloat = isDragging ? 7 : (colorSchemeContrast == .increased ? 6 : 4.5)
                 let knobSize: CGFloat = isDragging ? 18 : 13
                 let fillWidth = width * progressFraction
 
                 ZStack(alignment: .leading) {
                     Capsule()
-                        .fill(Color.white.opacity(0.28))
+                        .fill(Color.white.opacity(colorSchemeContrast == .increased ? 0.45 : 0.28))
                         .frame(height: trackHeight)
 
                     Capsule()
@@ -47,7 +48,7 @@ struct PlayerScrubberView: View {
                     Circle()
                         .fill(Color.white)
                         .frame(width: knobSize, height: knobSize)
-                        .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
+                        .shadow(color: .black.opacity(0.42), radius: 3, y: 1)
                         .offset(x: min(max(0, fillWidth - knobSize / 2), width - knobSize))
                 }
                 .frame(height: AliPlayDesign.TouchTarget.minimum)
@@ -108,9 +109,10 @@ struct PlayerScrubberView: View {
                 Text(PlaybackTimeFormatter.formatRemaining(current: displayedTime, duration: duration))
                     .font(.caption.weight(.medium))
                     .monospacedDigit()
-                    .foregroundStyle(.white.opacity(0.78))
+                    .foregroundStyle(.white.opacity(colorSchemeContrast == .increased ? 0.95 : 0.78))
                     .accessibilityIdentifier("player.remainingTime")
             }
         }
+        .environment(\.layoutDirection, .leftToRight)
     }
 }

@@ -17,19 +17,19 @@ struct LicensesView: View {
         ),
         DependencyLicense(
             id: "mpvkit",
-            name: "MPVKit (LGPL)",
+            name: "MPVKit 1.1.1 (LGPL)",
             license: "LGPL-3.0",
             summaryKey: "licenses.mpvkit.summary"
         ),
         DependencyLicense(
             id: "libmpv",
-            name: "mpv / libmpv",
+            name: "mpv / libmpv (v0.42.0)",
             license: "LGPL-2.1+",
             summaryKey: "licenses.libmpv.summary"
         ),
         DependencyLicense(
             id: "ffmpeg",
-            name: "FFmpeg (LGPL build)",
+            name: "FFmpeg (n9.1 LGPL build)",
             license: "LGPL-2.1+",
             summaryKey: "licenses.ffmpeg.summary"
         ),
@@ -41,9 +41,15 @@ struct LicensesView: View {
         ),
         DependencyLicense(
             id: "rendering",
-            name: "libplacebo, MoltenVK, libdav1d, libdovi, lcms2",
-            license: "LGPL-2.1+ / Apache-2.0 / BSD-2-Clause / MIT",
+            name: "libplacebo, MoltenVK, shaderc, libdav1d, libdovi, libuavs3d, lcms2",
+            license: "LGPL-2.1+ / Apache-2.0 / BSD-2-Clause / BSD-3-Clause / MIT",
             summaryKey: "licenses.rendering.summary"
+        ),
+        DependencyLicense(
+            id: "media_crypto",
+            name: "libbluray, OpenSSL, GnuTLS, Nettle, GMP",
+            license: "LGPL-2.1+ / Apache-2.0 / LGPL-3.0",
+            summaryKey: "licenses.mediaCrypto.summary"
         ),
     ]
 
@@ -58,13 +64,14 @@ struct LicensesView: View {
             Section {
                 ForEach(items) { item in
                     VStack(alignment: .leading, spacing: AliPlayDesign.Spacing.xSmall) {
-                        HStack {
+                        HStack(alignment: .firstTextBaseline) {
                             Text(item.name)
                                 .font(.headline)
                             Spacer()
                             Text(item.license)
                                 .font(.caption.weight(.medium))
                                 .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.trailing)
                         }
                         Text(item.summaryKey)
                             .font(.subheadline)

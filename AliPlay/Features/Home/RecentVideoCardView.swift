@@ -156,27 +156,44 @@ struct RecentVideoCardView: View {
     }
 
     private var metadataRow: some View {
-        HStack(spacing: AliPlayDesign.Spacing.xSmall) {
-            if let resolution = record.verifiedResolution {
-                metadataPill(resolution, accent: false)
-            }
-            if let hdr = record.verifiedHDR.badgeText {
-                metadataPill(hdr, accent: true)
-            }
-            if !record.fileExtension.isEmpty {
-                metadataPill(record.fileExtension.uppercased(), accent: false)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: AliPlayDesign.Spacing.xSmall) {
+                badgesGroup
+                Spacer(minLength: AliPlayDesign.Spacing.xSmall)
+                remainingLabel
             }
 
-            Spacer(minLength: AliPlayDesign.Spacing.xSmall)
-
-            if record.progressFraction > 0 && !record.isWatched && record.duration > 0 {
-                let remaining = max(0, record.duration - record.lastPosition)
-                Text("home.card.remaining \(PlaybackTimeFormatter.format(remaining))")
-                    .font(.caption2)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+            VStack(alignment: .leading, spacing: AliPlayDesign.Spacing.xSmall) {
+                HStack(spacing: AliPlayDesign.Spacing.xSmall) {
+                    badgesGroup
+                }
+                remainingLabel
             }
+        }
+    }
+
+    @ViewBuilder
+    private var badgesGroup: some View {
+        if let resolution = record.verifiedResolution {
+            metadataPill(resolution, accent: false)
+        }
+        if let hdr = record.verifiedHDR.badgeText {
+            metadataPill(hdr, accent: true)
+        }
+        if !record.fileExtension.isEmpty {
+            metadataPill(record.fileExtension.uppercased(), accent: false)
+        }
+    }
+
+    @ViewBuilder
+    private var remainingLabel: some View {
+        if record.progressFraction > 0 && !record.isWatched && record.duration > 0 {
+            let remaining = max(0, record.duration - record.lastPosition)
+            Text("home.card.remaining \(PlaybackTimeFormatter.format(remaining))")
+                .font(.caption2)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
         }
     }
 

@@ -6,10 +6,10 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-and-test:
-    name: Build Release IPA & Run Tests
+  build-release-ipa:
+    name: Build & Verify Unsigned Release IPA
     runs-on: macos-26-intel
-    timeout-minutes: 45
+    timeout-minutes: 30
 
     steps:
       - name: Checkout Repository
@@ -20,18 +20,14 @@ jobs:
           set -euo pipefail
           echo "Available Xcode installations:"
           ls -d /Applications/Xcode*.app || true
-
-          # Pick highest stable Xcode (exclude beta / Release_Candidate)
           STABLE_XCODE=$(ls -d /Applications/Xcode_*.app 2>/dev/null \
             | grep -viE 'beta|rc|release_candidate' \
             | sort -V \
             | tail -n 1 || true)
-
           if [[ -n "$STABLE_XCODE" && -d "$STABLE_XCODE" ]]; then
             echo "Selecting newest stable Xcode: $STABLE_XCODE"
             sudo xcode-select -s "$STABLE_XCODE/Contents/Developer"
           fi
-
           xcodebuild -version
           swift --version
           xcodebuild -showsdks | grep -E "iphoneos|iphonesimulator" || true
@@ -43,20 +39,15 @@ jobs:
           curl -fsSL "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip" -o /tmp/xcodegen.zip
           rm -rf /tmp/xcodegen-pkg
           unzip -q /tmp/xcodegen.zip -d /tmp/xcodegen-pkg
-          if /tmp/xcodegen-pkg/xcodegen/bin/xcodegen --version >/dev/null 2>&1; then
-            sudo mkdir -p /usr/local/bin /usr/local/share/xcodegen
-            sudo cp /tmp/xcodegen-pkg/xcodegen/bin/xcodegen /usr/local/bin/xcodegen
-            sudo cp -R /tmp/xcodegen-pkg/xcodegen/share/xcodegen/* /usr/local/share/xcodegen/
-          else
-            HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
-          fi
+          sudo mkdir -p /usr/local/bin /usr/local/share/xcodegen
+          sudo cp /tmp/xcodegen-pkg/xcodegen/bin/xcodegen /usr/local/bin/xcodegen
+          sudo cp -R /tmp/xcodegen-pkg/xcodegen/share/xcodegen/* /usr/local/share/xcodegen/
           xcodegen --version
 
       - name: Generate Xcode Project
         run: |
           set -euo pipefail
           xcodegen generate --spec project.yml
-          # Verify AppIcon.icon is referenced as a single package, not flattened into icon.json
           grep -q "AppIcon.icon" AliPlay.xcodeproj/project.pbxproj
           if grep -q "icon.json in Resources" AliPlay.xcodeproj/project.pbxproj; then
             echo "ERROR: XcodeGen flattened AppIcon.icon into individual files!" >&2
@@ -66,14 +57,14 @@ jobs:
       - name: Validate Layered Liquid Glass App Icon
         run: |
           set -euo pipefail
-          chmod +x Scripts/verify-icon.sh Scripts/verify-ipa.sh
+          chmod +x Scripts/verify-icon.sh Scripts/verify-ipa.sh Scripts/export-screenshots.py
           ./Scripts/verify-icon.sh AliPlay/Resources/AppIcon.icon
 
       - name: Cache SwiftPM Dependencies
         uses: actions/cache@v4
         with:
           path: .spm-cache
-          key: spm-macos-26-${{ hashFiles('Package.resolved', 'project.yml') }}
+          key: spm-macos-26-${{ hashFiles('Package.resolved') }}
 
       - name: Resolve Pinned Swift Packages
         run: |
@@ -86,9 +77,7 @@ jobs:
             -scheme AliPlay \
             -onlyUsePackageVersionsFromResolvedFile \
             -clonedSourcePackagesDirPath "$PWD/.spm-cache"
-          echo "Verifying pinned MPVKit revision in resolved file:"
           grep -q "a92e5605ec66108cb9d11ec8e5d9165feba0b255" "$RESOLVED_DIR/Package.resolved"
-          cat "$RESOLVED_DIR/Package.resolved"
 
       - name: Build Unsigned Release iOS App (arm64, iphoneos)
         run: |
@@ -119,7 +108,65 @@ jobs:
           (cd build && zip -qry AliPlay-unsigned.ipa Payload)
           ./Scripts/verify-ipa.sh build/AliPlay-unsigned.ipa
 
-      - name: Run Unit Tests on iOS Simulator
+      - name: Upload Unsigned IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AliPlay-unsigned-ipa
+          path: build/AliPlay-unsigned.ipa
+          retention-days: 30
+          if-no-files-found: error
+
+  iphone-tests-and-screenshots:
+    name: iPhone Unit Tests, UI Tests & Screenshots
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Select Newest Stable Xcode
+        run: |
+          set -euo pipefail
+          STABLE_XCODE=$(ls -d /Applications/Xcode_*.app 2>/dev/null \
+            | grep -viE 'beta|rc|release_candidate' \
+            | sort -V \
+            | tail -n 1 || true)
+          if [[ -n "$STABLE_XCODE" && -d "$STABLE_XCODE" ]]; then
+            sudo xcode-select -s "$STABLE_XCODE/Contents/Developer"
+          fi
+          xcodebuild -version
+
+      - name: Install XcodeGen & Generate Project
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip" -o /tmp/xcodegen.zip
+          rm -rf /tmp/xcodegen-pkg
+          unzip -q /tmp/xcodegen.zip -d /tmp/xcodegen-pkg
+          sudo mkdir -p /usr/local/bin /usr/local/share/xcodegen
+          sudo cp /tmp/xcodegen-pkg/xcodegen/bin/xcodegen /usr/local/bin/xcodegen
+          sudo cp -R /tmp/xcodegen-pkg/xcodegen/share/xcodegen/* /usr/local/share/xcodegen/
+          xcodegen generate --spec project.yml
+
+      - name: Cache SwiftPM Dependencies
+        uses: actions/cache@v4
+        with:
+          path: .spm-cache
+          key: spm-macos-26-${{ hashFiles('Package.resolved') }}
+
+      - name: Resolve Pinned Swift Packages
+        run: |
+          set -euo pipefail
+          RESOLVED_DIR="AliPlay.xcodeproj/project.xcworkspace/xcshareddata/swiftpm"
+          mkdir -p "$RESOLVED_DIR"
+          cp Package.resolved "$RESOLVED_DIR/Package.resolved"
+          xcodebuild -resolvePackageDependencies \
+            -project AliPlay.xcodeproj \
+            -scheme AliPlay \
+            -onlyUsePackageVersionsFromResolvedFile \
+            -clonedSourcePackagesDirPath "$PWD/.spm-cache"
+
+      - name: Run Unit & iPhone UI Tests (with Screenshot Capture)
         run: |
           set -euo pipefail
           SIM_ID=$(xcrun simctl list devices available -j | python3 -c '
@@ -137,8 +184,9 @@ jobs:
               raise SystemExit("No available iPhone simulator found")
           print(candidates[0][2])
           ')
-          echo "Selected Simulator UDID: $SIM_ID"
+          echo "Selected iPhone Simulator UDID: $SIM_ID"
           xcrun simctl boot "$SIM_ID" || true
+          rm -rf build/iPhoneTests.xcresult build/screenshots-iphone
           xcodebuild test \
             -project AliPlay.xcodeproj \
             -scheme AliPlay \
@@ -147,14 +195,129 @@ jobs:
             -destination "platform=iOS Simulator,id=$SIM_ID" \
             -parallel-testing-enabled NO \
             -clonedSourcePackagesDirPath "$PWD/.spm-cache" \
+            -skip-testing:AliPlayUITests/AliPlayUITests/test07_iPadLayout \
+            -resultBundlePath build/iPhoneTests.xcresult \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
 
-      - name: Upload Unsigned IPA Artifact
+      - name: Export iPhone UI Screenshots
+        if: always()
+        run: |
+          set -euo pipefail
+          if [[ -d build/iPhoneTests.xcresult ]]; then
+            python3 Scripts/export-screenshots.py build/iPhoneTests.xcresult build/screenshots-iphone
+            ls -lh build/screenshots-iphone
+          fi
+
+      - name: Upload iPhone UI Screenshots Artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: AliPlay-unsigned-ipa
-          path: build/AliPlay-unsigned.ipa
+          name: AliPlay-ui-screenshots-iphone
+          path: build/screenshots-iphone
+          retention-days: 30
+          if-no-files-found: error
+
+  ipad-ui-screenshots:
+    name: iPad UI Tests & Screenshots
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Select Newest Stable Xcode
+        run: |
+          set -euo pipefail
+          STABLE_XCODE=$(ls -d /Applications/Xcode_*.app 2>/dev/null \
+            | grep -viE 'beta|rc|release_candidate' \
+            | sort -V \
+            | tail -n 1 || true)
+          if [[ -n "$STABLE_XCODE" && -d "$STABLE_XCODE" ]]; then
+            sudo xcode-select -s "$STABLE_XCODE/Contents/Developer"
+          fi
+          xcodebuild -version
+
+      - name: Install XcodeGen & Generate Project
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip" -o /tmp/xcodegen.zip
+          rm -rf /tmp/xcodegen-pkg
+          unzip -q /tmp/xcodegen.zip -d /tmp/xcodegen-pkg
+          sudo mkdir -p /usr/local/bin /usr/local/share/xcodegen
+          sudo cp /tmp/xcodegen-pkg/xcodegen/bin/xcodegen /usr/local/bin/xcodegen
+          sudo cp -R /tmp/xcodegen-pkg/xcodegen/share/xcodegen/* /usr/local/share/xcodegen/
+          xcodegen generate --spec project.yml
+
+      - name: Cache SwiftPM Dependencies
+        uses: actions/cache@v4
+        with:
+          path: .spm-cache
+          key: spm-macos-26-${{ hashFiles('Package.resolved') }}
+
+      - name: Resolve Pinned Swift Packages
+        run: |
+          set -euo pipefail
+          RESOLVED_DIR="AliPlay.xcodeproj/project.xcworkspace/xcshareddata/swiftpm"
+          mkdir -p "$RESOLVED_DIR"
+          cp Package.resolved "$RESOLVED_DIR/Package.resolved"
+          xcodebuild -resolvePackageDependencies \
+            -project AliPlay.xcodeproj \
+            -scheme AliPlay \
+            -onlyUsePackageVersionsFromResolvedFile \
+            -clonedSourcePackagesDirPath "$PWD/.spm-cache"
+
+      - name: Run iPad UI Layout Tests (with Screenshot Capture)
+        run: |
+          set -euo pipefail
+          SIM_ID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)
+          candidates = []
+          for runtime, devices in data.get("devices", {}).items():
+              if "iOS" not in runtime:
+                  continue
+              for d in devices:
+                  if d.get("isAvailable") and "iPad" in d.get("name", ""):
+                      candidates.append((runtime, d["name"], d["udid"]))
+          candidates.sort(key=lambda x: (x[0], x[1]), reverse=True)
+          if not candidates:
+              raise SystemExit("No available iPad simulator found")
+          print(candidates[0][2])
+          ')
+          echo "Selected iPad Simulator UDID: $SIM_ID"
+          xcrun simctl boot "$SIM_ID" || true
+          rm -rf build/iPadTests.xcresult build/screenshots-ipad
+          xcodebuild test \
+            -project AliPlay.xcodeproj \
+            -scheme AliPlay \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,id=$SIM_ID" \
+            -parallel-testing-enabled NO \
+            -clonedSourcePackagesDirPath "$PWD/.spm-cache" \
+            -only-testing:AliPlayUITests/AliPlayUITests/test07_iPadLayout \
+            -resultBundlePath build/iPadTests.xcresult \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Export iPad UI Screenshots
+        if: always()
+        run: |
+          set -euo pipefail
+          if [[ -d build/iPadTests.xcresult ]]; then
+            python3 Scripts/export-screenshots.py build/iPadTests.xcresult build/screenshots-ipad
+            ls -lh build/screenshots-ipad
+          fi
+
+      - name: Upload iPad UI Screenshots Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AliPlay-ui-screenshots-ipad
+          path: build/screenshots-ipad
           retention-days: 30
           if-no-files-found: error

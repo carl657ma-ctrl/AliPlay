@@ -11,6 +11,7 @@ public final class AppCoordinator {
     public private(set) var activeSession: PlaybackSessionController?
     public var isPresentingSettings = false
     public var isPresentingDefaultGuide = false
+    public var shouldPresentVideoPickerFromIntent = false
     public var lastErrorMessage: String?
 
     public init(settings: AppSettings, persistence: PlaybackPersistenceStore) {

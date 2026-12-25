@@ -8,8 +8,15 @@ struct AliPlayApp: App {
     @State private var coordinator: AppCoordinator
 
     init() {
-        let appSettings = AppSettings()
-        let store = PlaybackPersistenceStore()
+        let appSettings: AppSettings
+        let store: PlaybackPersistenceStore
+        if UITestSupport.isUITestMode {
+            appSettings = AppSettings(defaults: UITestSupport.makeIsolatedDefaults())
+            store = PlaybackPersistenceStore(storageURL: UITestSupport.makeIsolatedStorageURL())
+        } else {
+            appSettings = AppSettings()
+            store = PlaybackPersistenceStore()
+        }
         _settings = State(initialValue: appSettings)
         _persistence = State(initialValue: store)
         _coordinator = State(initialValue: AppCoordinator(settings: appSettings, persistence: store))
@@ -18,8 +25,12 @@ struct AliPlayApp: App {
     var body: some Scene {
         WindowGroup {
             RootContainerView(settings: settings, coordinator: coordinator)
+                .preferredColorScheme(UITestSupport.forcedColorScheme)
                 .onOpenURL { url in
                     coordinator.openVideoURL(url)
+                }
+                .task {
+                    await UITestSupport.bootstrapIfNeeded(coordinator: coordinator)
                 }
         }
     }
@@ -29,6 +40,7 @@ struct AliPlayApp: App {
 private struct RootContainerView: View {
     @Bindable var settings: AppSettings
     @Bindable var coordinator: AppCoordinator
+    @State private var intentRouter = AliPlayIntentRouter.shared
 
     var body: some View {
         ZStack {
@@ -40,6 +52,28 @@ private struct RootContainerView: View {
             } else {
                 HomeView(settings: settings, coordinator: coordinator)
                     .transition(.opacity)
+            }
+        }
+        .onChange(of: intentRouter.pendingAction) { _, newAction in
+            guard let action = newAction else { return }
+            _ = intentRouter.consumePendingAction()
+            handleIntentAction(action)
+        }
+    }
+
+    private func handleIntentAction(_ action: AliPlayIntentAction) {
+        switch action {
+        case .openVideoPicker:
+            if coordinator.activeSession != nil {
+                coordinator.closePlayer()
+            }
+            coordinator.shouldPresentVideoPickerFromIntent = true
+        case .continueWatching:
+            if let nextRecord = coordinator.persistence.records.first(where: { !$0.isWatched })
+                ?? coordinator.persistence.records.first {
+                coordinator.openRecord(nextRecord)
+            } else {
+                coordinator.shouldPresentVideoPickerFromIntent = true
             }
         }
     }

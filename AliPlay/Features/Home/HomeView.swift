@@ -337,29 +337,48 @@ struct HomeView: View {
 
     private var openActionsRow: some View {
         GlassEffectContainer(spacing: AliPlayDesign.GlassSpacing.toolbar) {
-            HStack(spacing: AliPlayDesign.Spacing.medium) {
-                Button {
-                    isPresentingVideoImporter = true
-                } label: {
-                    Label("home.openVideo", systemImage: "film.stack")
-                        .font(.headline)
-                        .padding(.horizontal, AliPlayDesign.Spacing.standard)
-                        .padding(.vertical, AliPlayDesign.Spacing.small)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: AliPlayDesign.Spacing.medium) {
+                    openVideoPrimaryButton
+                    openFolderSecondaryButton
                 }
-                .buttonStyle(.glassProminent)
-                .accessibilityIdentifier("home.openVideoButton")
-
-                Button {
-                    isPresentingFolderImporter = true
-                } label: {
-                    Label("home.openFolder", systemImage: "folder")
-                        .font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, AliPlayDesign.Spacing.medium)
-                        .padding(.vertical, AliPlayDesign.Spacing.small)
+                VStack(alignment: .leading, spacing: AliPlayDesign.Spacing.medium) {
+                    openVideoPrimaryButton
+                    openFolderSecondaryButton
                 }
-                .buttonStyle(.glass)
-                .accessibilityIdentifier("home.openFolderButton")
             }
         }
+        .onChange(of: coordinator.shouldPresentVideoPickerFromIntent) { _, shouldPresent in
+            if shouldPresent {
+                coordinator.shouldPresentVideoPickerFromIntent = false
+                isPresentingVideoImporter = true
+            }
+        }
+    }
+
+    private var openVideoPrimaryButton: some View {
+        Button {
+            isPresentingVideoImporter = true
+        } label: {
+            Label("home.openVideo", systemImage: "film.stack")
+                .font(.headline)
+                .padding(.horizontal, AliPlayDesign.Spacing.standard)
+                .padding(.vertical, AliPlayDesign.Spacing.small)
+        }
+        .buttonStyle(.glassProminent)
+        .accessibilityIdentifier("home.openVideoButton")
+    }
+
+    private var openFolderSecondaryButton: some View {
+        Button {
+            isPresentingFolderImporter = true
+        } label: {
+            Label("home.openFolder", systemImage: "folder")
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, AliPlayDesign.Spacing.medium)
+                .padding(.vertical, AliPlayDesign.Spacing.small)
+        }
+        .buttonStyle(.glass)
+        .accessibilityIdentifier("home.openFolderButton")
     }
 }

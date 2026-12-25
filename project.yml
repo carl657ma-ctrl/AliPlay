@@ -80,18 +80,35 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
 
+  AliPlayUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: AliPlayUITests
+    dependencies:
+      - target: AliPlay
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ali.aliplay.uitests
+        TEST_TARGET_NAME: AliPlay
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+
 schemes:
   AliPlay:
     build:
       targets:
         AliPlay: all
         AliPlayTests: [test]
+        AliPlayUITests: [test]
     run:
       config: Debug
     test:
       config: Debug
       targets:
         - AliPlayTests
+        - AliPlayUITests
     profile:
       config: Release
     analyze:

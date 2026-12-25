@@ -8,27 +8,37 @@ struct PlayerHUDView: View {
     let onClose: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @State private var scrubPreviewTime: TimeInterval?
+
+    private var topScrimOpacity: Double {
+        (reduceTransparency || colorSchemeContrast == .increased) ? 0.78 : 0.58
+    }
+
+    private var bottomScrimOpacity: Double {
+        (reduceTransparency || colorSchemeContrast == .increased) ? 0.84 : 0.66
+    }
 
     var body: some View {
         ZStack {
             // Subtle edge scrims guarantee legibility over pure white or busy video frames (DESIGN.md §1).
             VStack(spacing: 0) {
                 LinearGradient(
-                    colors: [Color.black.opacity(0.55), Color.black.opacity(0.0)],
+                    colors: [Color.black.opacity(topScrimOpacity), Color.black.opacity(0.0)],
                     startPoint: .top,
                     endPoint: .bottom
                 )
-                .frame(height: 136)
+                .frame(height: 144)
 
                 Spacer()
 
                 LinearGradient(
-                    colors: [Color.black.opacity(0.0), Color.black.opacity(0.62)],
+                    colors: [Color.black.opacity(0.0), Color.black.opacity(bottomScrimOpacity)],
                     startPoint: .top,
                     endPoint: .bottom
                 )
-                .frame(height: 204)
+                .frame(height: 212)
             }
             .ignoresSafeArea()
             .allowsHitTesting(false)
