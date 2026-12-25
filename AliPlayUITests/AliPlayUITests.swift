@@ -281,7 +281,7 @@ final class AliPlayUITests: XCTestCase {
     }
 
 
-    // MARK: - 8. Open Video / Open Folder Keep Working After Returning From Player
+    // MARK: - 8. Open Video / Open Folder Keep Working After Returning From Player (regression)
 
     func test08_OpenButtonsPresentPickerRepeatedlyAfterPlayer() {
         let app = launchApp(arguments: ["-AliPlayAutoOpen", "dark"])
