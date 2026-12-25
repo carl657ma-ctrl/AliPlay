@@ -6,6 +6,8 @@ struct HomeView: View {
     @Bindable var coordinator: AppCoordinator
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var isPresentingVideoImporter = false
     @State private var isPresentingFolderImporter = false
@@ -22,8 +24,8 @@ struct HomeView: View {
     }
 
     private var gridColumns: [GridItem] {
-        if horizontalSizeClass == .regular {
-            return [GridItem(.adaptive(minimum: 270, maximum: 360), spacing: AliPlayDesign.Spacing.standard)]
+        if horizontalSizeClass == .regular || verticalSizeClass == .compact {
+            return [GridItem(.adaptive(minimum: 260, maximum: 360), spacing: AliPlayDesign.Spacing.standard)]
         }
         return [GridItem(.flexible(), spacing: AliPlayDesign.Spacing.standard)]
     }
@@ -119,6 +121,7 @@ struct HomeView: View {
             }
             .sheet(isPresented: $coordinator.isPresentingSettings) {
                 SettingsView(settings: settings, coordinator: coordinator)
+                    .environment(\.dynamicTypeSize, dynamicTypeSize)
             }
             .sheet(isPresented: $coordinator.isPresentingDefaultGuide) {
                 NavigationStack {
@@ -131,6 +134,7 @@ struct HomeView: View {
                             }
                         }
                 }
+                .environment(\.dynamicTypeSize, dynamicTypeSize)
             }
             .alert(
                 Text("error.title"),
@@ -147,6 +151,12 @@ struct HomeView: View {
                     Text(coordinator.lastErrorMessage ?? "")
                 }
             )
+            .onChange(of: coordinator.shouldPresentVideoPickerFromIntent, initial: true) { _, shouldPresent in
+                if shouldPresent {
+                    coordinator.shouldPresentVideoPickerFromIntent = false
+                    isPresentingVideoImporter = true
+                }
+            }
         }
     }
 
@@ -346,12 +356,6 @@ struct HomeView: View {
                     openVideoPrimaryButton
                     openFolderSecondaryButton
                 }
-            }
-        }
-        .onChange(of: coordinator.shouldPresentVideoPickerFromIntent) { _, shouldPresent in
-            if shouldPresent {
-                coordinator.shouldPresentVideoPickerFromIntent = false
-                isPresentingVideoImporter = true
             }
         }
     }

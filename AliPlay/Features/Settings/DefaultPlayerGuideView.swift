@@ -50,8 +50,10 @@ struct DefaultPlayerGuideView: View {
                 .font(.footnote.weight(.bold))
                 .monospacedDigit()
                 .foregroundStyle(.white)
-                .frame(width: 24, height: 24)
-                .background(Circle().fill(Color.accentColor))
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .frame(minWidth: 26, minHeight: 26)
+                .background(Capsule().fill(Color.accentColor))
                 .accessibilityHidden(true)
 
             Text(textKey)

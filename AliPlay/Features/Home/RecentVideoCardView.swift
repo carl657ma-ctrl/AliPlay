@@ -180,9 +180,6 @@ struct RecentVideoCardView: View {
         if let hdr = record.verifiedHDR.badgeText {
             metadataPill(hdr, accent: true)
         }
-        if !record.fileExtension.isEmpty {
-            metadataPill(record.fileExtension.uppercased(), accent: false)
-        }
     }
 
     @ViewBuilder

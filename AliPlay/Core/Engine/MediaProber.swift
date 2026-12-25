@@ -218,6 +218,26 @@ public enum MediaProber {
                         }
                     }
                     hasPlayableAudio = true
+                } else if track.mediaType == .subtitle || track.mediaType == .text {
+                    if !decodable {
+                        return MediaProbeResult(
+                            recommendedEngine: .mpv,
+                            container: container,
+                            reason: "Embedded subtitle track not natively decodable by AVFoundation",
+                            discoveredSubtitles: sidecars
+                        )
+                    }
+                    if let desc = descriptions.first {
+                        let subType = CMFormatDescriptionGetMediaSubType(desc)
+                        if Self.subtitleCodecRequiresMPV(subType) {
+                            return MediaProbeResult(
+                                recommendedEngine: .mpv,
+                                container: container,
+                                reason: "Embedded styled or bitmap subtitle track prefers libmpv",
+                                discoveredSubtitles: sidecars
+                            )
+                        }
+                    }
                 }
             }
 
@@ -258,14 +278,20 @@ public enum MediaProber {
     }
 
     private static func audioCodecRequiresMPV(_ subType: FourCharCode) -> Bool {
-        let bytes: [UInt8] = [
-            UInt8((subType >> 24) & 0xFF),
-            UInt8((subType >> 16) & 0xFF),
-            UInt8((subType >> 8) & 0xFF),
-            UInt8(subType & 0xFF),
-        ]
-        let fourCC = (String(bytes: bytes, encoding: .ascii) ?? "").lowercased()
+        let fourCC = MediaMetadataFormatter.fourCCString(subType).lowercased()
         // DTS, DTS-HD, TrueHD, Vorbis, WMA route to libmpv.
         return fourCC.contains("dts") || fourCC == "mlpa" || fourCC == "trhd" || fourCC == "vorb" || fourCC.hasPrefix("wma")
+    }
+
+    /// Detects embedded styled/bitmap subtitle tracks (ASS/SSA/PGS/VobSub) inside MP4/MOV that libmpv renders faithfully.
+    public static func subtitleCodecRequiresMPV(_ subType: FourCharCode) -> Bool {
+        let fourCC = MediaMetadataFormatter.fourCCString(subType).lowercased()
+        return fourCC == "ssa"
+            || fourCC == "ass"
+            || fourCC == "pgs"
+            || fourCC == "hdmv"
+            || fourCC == "mp4s"
+            || fourCC == "subp"
+            || fourCC == "vob"
     }
 }

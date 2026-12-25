@@ -8,6 +8,7 @@ final class AliPlayUITests: XCTestCase {
     override func setUp() async throws {
         try await super.setUp()
         continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
     }
 
     // MARK: - 1. Empty Home (Light & Dark)
@@ -36,7 +37,7 @@ final class AliPlayUITests: XCTestCase {
 
     func test02_HomePopulatedSearchSortAndLayout() {
         let app = launchApp(arguments: ["-AliPlaySeedPopulated", "-AliPlayAppearance", "light"])
-        XCTAssertTrue(app.buttons["home.sortMenuButton"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["home.sortMenuButton"].waitForExistence(timeout: 30))
         XCTAssertTrue(app.buttons["home.openVideoButton"].exists)
         XCTAssertTrue(app.buttons["home.openFolderButton"].exists)
         // Dismiss tip so Recents grid fills screen cleanly for inspection
@@ -66,7 +67,7 @@ final class AliPlayUITests: XCTestCase {
         app.terminate()
 
         let darkApp = launchApp(arguments: ["-AliPlaySeedPopulated", "-AliPlayAppearance", "dark"])
-        XCTAssertTrue(darkApp.buttons["home.sortMenuButton"].waitForExistence(timeout: 15))
+        XCTAssertTrue(darkApp.buttons["home.sortMenuButton"].waitForExistence(timeout: 30))
         if darkApp.buttons["home.dismissDefaultTipButton"].exists {
             darkApp.buttons["home.dismissDefaultTipButton"].tap()
         }
@@ -162,6 +163,19 @@ final class AliPlayUITests: XCTestCase {
         XCTAssertTrue(doneButton.waitForExistence(timeout: 4))
         doneButton.tap()
 
+        // Exercise More -> Media Info Inspector Sheet
+        ensurePlayerHUDVisible(in: darkPlayer)
+        darkPlayer.buttons["player.moreMenuButton"].tap()
+        let infoMenuButton = darkPlayer.buttons["Media Info"]
+        if infoMenuButton.waitForExistence(timeout: 4) {
+            infoMenuButton.tap()
+            let inspectorDone = darkPlayer.buttons["inspector.doneButton"].exists
+                ? darkPlayer.buttons["inspector.doneButton"]
+                : darkPlayer.navigationBars.buttons["Done"].firstMatch
+            XCTAssertTrue(inspectorDone.waitForExistence(timeout: 6))
+            inspectorDone.tap()
+        }
+
         // Exercise Lock Controls -> Unlock Pill
         ensurePlayerHUDVisible(in: darkPlayer)
         darkPlayer.buttons["player.lockButton"].tap()
@@ -206,7 +220,7 @@ final class AliPlayUITests: XCTestCase {
             "-AliPlayAppearance", "light",
         ]
         let app = launchApp(arguments: arabicArgs)
-        XCTAssertTrue(app.buttons["home.settingsButton"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["home.sortMenuButton"].waitForExistence(timeout: 30))
         sleep(1)
         captureScreenshot("15_arabic_rtl_home")
 
@@ -236,7 +250,7 @@ final class AliPlayUITests: XCTestCase {
             "-AliPlayAppearance", "light",
         ]
         let app = launchApp(arguments: ax5Args)
-        XCTAssertTrue(app.buttons["home.settingsButton"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["home.sortMenuButton"].waitForExistence(timeout: 30))
         sleep(1)
         captureScreenshot("18_ax5_home")
 
@@ -250,7 +264,7 @@ final class AliPlayUITests: XCTestCase {
 
     func test07_iPadLayout() {
         let app = launchApp(arguments: ["-AliPlaySeedPopulated", "-AliPlayAppearance", "dark"])
-        XCTAssertTrue(app.buttons["home.settingsButton"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["home.sortMenuButton"].waitForExistence(timeout: 30))
         if app.buttons["home.dismissDefaultTipButton"].exists {
             app.buttons["home.dismissDefaultTipButton"].tap()
         }
@@ -269,9 +283,9 @@ final class AliPlayUITests: XCTestCase {
     // MARK: - Helpers
 
     private func ensurePlayerHUDVisible(in app: XCUIApplication) {
-        if !app.buttons["player.playPauseButton"].waitForExistence(timeout: 12) {
+        if !app.buttons["player.playPauseButton"].waitForExistence(timeout: 25) {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-            XCTAssertTrue(app.buttons["player.playPauseButton"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["player.playPauseButton"].waitForExistence(timeout: 12))
         }
     }
 

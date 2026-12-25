@@ -97,6 +97,26 @@ public final class AppCoordinator {
         }
     }
 
+    public func handleIntentAction(_ action: AliPlayIntentAction) {
+        switch action {
+        case .openVideoPicker:
+            if activeSession != nil {
+                closePlayer()
+            }
+            shouldPresentVideoPickerFromIntent = true
+        case .continueWatching:
+            if let nextRecord = persistence.records.first(where: { !$0.isWatched })
+                ?? persistence.records.first {
+                openRecord(nextRecord)
+            } else {
+                if activeSession != nil {
+                    closePlayer()
+                }
+                shouldPresentVideoPickerFromIntent = true
+            }
+        }
+    }
+
     private func openPlaylist(_ built: BuiltPlaylist, startOver: Bool) {
         // Reuse existing session instance when warm-launching a new file/folder to prevent duplicate players.
         if let existing = activeSession {

@@ -1,3 +1,4 @@
+#if DEBUG
 import AVFoundation
 import CoreGraphics
 import CoreVideo
@@ -5,7 +6,7 @@ import Foundation
 import SwiftUI
 import UIKit
 
-/// Isolated launch-argument fixture harness used ONLY during XCUITest runs (`-AliPlayUITestMode`).
+/// Isolated launch-argument fixture harness used ONLY during Debug XCUITest runs (`-AliPlayUITestMode`).
 /// Synthesizes real local H.264 `.mp4` test videos (dark, bright pure-white, and busy SMPTE bars)
 /// so UI & screenshot tests verify genuine decoded frames, Liquid Glass contrast, and every control.
 @MainActor
@@ -79,9 +80,10 @@ enum UITestSupport {
         let brightURL = dir.appendingPathComponent("Arctic Daylight.mp4")
         let busyURL = dir.appendingPathComponent("Studio Color Reference.mp4")
 
-        await ensureSampleVideo(at: darkURL, pattern: .darkCinema)
-        await ensureSampleVideo(at: brightURL, pattern: .brightWhite)
-        await ensureSampleVideo(at: busyURL, pattern: .busyBars)
+        async let darkReady: Void = ensureSampleVideo(at: darkURL, pattern: .darkCinema)
+        async let brightReady: Void = ensureSampleVideo(at: brightURL, pattern: .brightWhite)
+        async let busyReady: Void = ensureSampleVideo(at: busyURL, pattern: .busyBars)
+        _ = await (darkReady, brightReady, busyReady)
 
         if shouldSeedPopulated {
             let darkSize = fileSize(darkURL)
@@ -316,3 +318,4 @@ enum UITestSupport {
         }
     }
 }
+#endif

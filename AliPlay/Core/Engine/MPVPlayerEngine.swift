@@ -21,10 +21,11 @@ public final class AliPlayMetalLayer: CAMetalLayer, @unchecked Sendable {
             if Thread.isMainThread {
                 super.wantsExtendedDynamicRangeContent = newValue
             } else {
+                // Non-blocking main-thread dispatch prevents deadlocks if MoltenVK toggles EDR during teardown.
                 performSelector(
                     onMainThread: #selector(applyExtendedDynamicRangeNumber(_:)),
                     with: NSNumber(value: newValue),
-                    waitUntilDone: true
+                    waitUntilDone: false
                 )
             }
         }
@@ -38,6 +39,39 @@ public final class AliPlayMetalLayer: CAMetalLayer, @unchecked Sendable {
 /// Thread-safe handle wrapper for libmpv's C context pointer (thread-safe per mpv/client.h).
 private struct SendableMPVHandle: @unchecked Sendable {
     let pointer: OpaquePointer
+}
+
+/// Thread-safe wrapper for retained opaque C callback context pointer.
+private struct SendableRawPointer: @unchecked Sendable {
+    let pointer: UnsafeMutableRawPointer
+}
+
+/// Lock-guarded storage for libmpv handle and wakeup callback pointer so teardown is race-free across queues.
+private final class MPVHandleBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var handle: SendableMPVHandle?
+    private var wakeupBridgePtr: SendableRawPointer?
+
+    var currentHandle: SendableMPVHandle? {
+        lock.withLock { handle }
+    }
+
+    func set(handle: SendableMPVHandle?, wakeupBridgePtr: SendableRawPointer?) {
+        lock.withLock {
+            self.handle = handle
+            self.wakeupBridgePtr = wakeupBridgePtr
+        }
+    }
+
+    func takeAll() -> (handle: SendableMPVHandle?, wakeupBridgePtr: SendableRawPointer?) {
+        lock.withLock {
+            defer {
+                handle = nil
+                wakeupBridgePtr = nil
+            }
+            return (handle, wakeupBridgePtr)
+        }
+    }
 }
 
 /// Thread-safe bridge held by libmpv's C wakeup callback so teardown can never trigger a dangling pointer.
@@ -67,7 +101,7 @@ public final class MPVPlayerEngine: PlayerEngine {
     public weak var delegate: (any PlayerEngineDelegate)?
 
     public let kind: EngineKind = .mpv
-    public let metalLayer: AliPlayMetalLayer
+    nonisolated public let metalLayer: AliPlayMetalLayer
 
     public private(set) var state: PlaybackState = .idle {
         didSet {
@@ -122,8 +156,7 @@ public final class MPVPlayerEngine: PlayerEngine {
     }
 
     private let mpvQueue = DispatchQueue(label: "com.ali.aliplay.mpv.engine", qos: .userInitiated)
-    private nonisolated(unsafe) var mpvHandle: SendableMPVHandle?
-    private nonisolated(unsafe) var wakeupBridgePtr: UnsafeMutableRawPointer?
+    private let handleBox = MPVHandleBox()
     private var wakeupBridge: MPVWakeupBridge?
     private var pendingStartPosition: TimeInterval = 0
     private var pendingAutoPlay: Bool = true
@@ -133,7 +166,7 @@ public final class MPVPlayerEngine: PlayerEngine {
     private var isBackgrounded = false
     private var backgroundAudioEnabled = true
     private var savedVideoTrackForBackground: String = "auto"
-    private let subtitleScratchDir: URL
+    private var subtitleScratchDir: URL
 
     public init() {
         let layer = AliPlayMetalLayer()
@@ -144,15 +177,39 @@ public final class MPVPlayerEngine: PlayerEngine {
             .appendingPathComponent("AliPlay-Subs-\(UUID().uuidString)", isDirectory: true)
     }
 
+    deinit {
+        let (handleToDestroy, rawBridgePtr) = handleBox.takeAll()
+        if let handle = handleToDestroy {
+            mpv_set_wakeup_callback(handle.pointer, nil, nil)
+            let retainedLayer = metalLayer
+            mpvQueue.async {
+                withExtendedLifetime(retainedLayer) {
+                    mpv_terminate_destroy(handle.pointer)
+                }
+                if let rawBridgePtr {
+                    Unmanaged<MPVWakeupBridge>.fromOpaque(rawBridgePtr.pointer).release()
+                }
+            }
+        } else if let rawBridgePtr {
+            Unmanaged<MPVWakeupBridge>.fromOpaque(rawBridgePtr.pointer).release()
+        }
+    }
+
     public func setBackgroundAudioEnabled(_ enabled: Bool) {
         backgroundAudioEnabled = enabled
+    }
+
+    /// Configures initial background state before `load(...)` so playlist transitions in the background
+    /// initialize libmpv with `vid=no` and never submit Metal/MoltenVK GPU work while suspended.
+    public func setInitiallyBackgrounded(_ backgrounded: Bool) {
+        isBackgrounded = backgrounded
     }
 
     /// Stops Metal/MoltenVK GPU rendering when backgrounded to avoid iOS background GPU termination,
     /// while seamlessly continuing audio playback when `backgroundAudioEnabled` is true.
     public func handleAppBackgroundStateChanged(isBackgrounded: Bool) {
-        guard !isStopped, mpvHandle != nil else { return }
         self.isBackgrounded = isBackgrounded
+        guard !isStopped, handleBox.currentHandle != nil else { return }
         if isBackgrounded {
             if !backgroundAudioEnabled {
                 pause()
@@ -178,7 +235,7 @@ public final class MPVPlayerEngine: PlayerEngine {
 
     /// Captures the currently decoded raw video frame (without subtitles/OSD) as JPEG data for the Recents thumbnail cache.
     public func captureThumbnailData() async -> Data? {
-        guard !isStopped, !isBackgrounded, hasVideoTrack, let handle = mpvHandle else {
+        guard !isStopped, !isBackgrounded, hasVideoTrack, let handle = handleBox.currentHandle else {
             return nil
         }
         let tempURL = FileManager.default.temporaryDirectory
@@ -210,8 +267,13 @@ public final class MPVPlayerEngine: PlayerEngine {
     }
 
     public func load(url: URL, startPosition: TimeInterval, autoPlay: Bool) async throws {
+        // Preserve any external subtitles queued right before load() across internal reset.
+        let queuedSubtitles = pendingExternalSubtitles
         stop()
         isStopped = false
+        pendingExternalSubtitles = queuedSubtitles
+        subtitleScratchDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("AliPlay-Subs-\(UUID().uuidString)", isDirectory: true)
         state = .loading
         pendingStartPosition = startPosition
         pendingAutoPlay = autoPlay
@@ -225,20 +287,20 @@ public final class MPVPlayerEngine: PlayerEngine {
     }
 
     public func play() {
-        guard !isStopped, mpvHandle != nil else { return }
+        guard !isStopped, handleBox.currentHandle != nil else { return }
         setFlagProperty("pause", false)
         state = .playing
     }
 
     public func pause() {
-        guard !isStopped, mpvHandle != nil else { return }
+        guard !isStopped, handleBox.currentHandle != nil else { return }
         setFlagProperty("pause", true)
         if case .failed = state { return }
         state = .paused
     }
 
     public func seek(to time: TimeInterval, accurate: Bool) async {
-        guard !isStopped, mpvHandle != nil else { return }
+        guard !isStopped, handleBox.currentHandle != nil else { return }
         let clamped: TimeInterval
         if duration > 0 {
             clamped = min(max(0, time), max(0, duration - 0.1))
@@ -258,7 +320,7 @@ public final class MPVPlayerEngine: PlayerEngine {
     }
 
     public func selectAudioTrack(id: String?) {
-        guard mpvHandle != nil else { return }
+        guard handleBox.currentHandle != nil else { return }
         if let id, let numericID = Self.extractNumericTrackID(from: id) {
             setStringProperty("aid", "\(numericID)")
             selectedAudioTrackID = id
@@ -270,7 +332,7 @@ public final class MPVPlayerEngine: PlayerEngine {
     }
 
     public func selectSubtitleTrack(id: String?) {
-        guard mpvHandle != nil else { return }
+        guard handleBox.currentHandle != nil else { return }
         if let id, let numericID = Self.extractNumericTrackID(from: id) {
             setStringProperty("sid", "\(numericID)")
             selectedSubtitleTrackID = id
@@ -282,7 +344,7 @@ public final class MPVPlayerEngine: PlayerEngine {
     }
 
     public func addExternalSubtitle(url: URL) throws {
-        guard !isStopped, mpvHandle != nil else {
+        guard !isStopped, handleBox.currentHandle != nil else {
             throw MediaLoadError.engineUnavailable(String(localized: "error.playbackFailed"))
         }
         let readableURL = try SubtitleDiscovery.prepareReadableSubtitleURL(
@@ -298,7 +360,7 @@ public final class MPVPlayerEngine: PlayerEngine {
     }
 
     public func stepFrame(forward: Bool) {
-        guard !isStopped, mpvHandle != nil else { return }
+        guard !isStopped, handleBox.currentHandle != nil else { return }
         pause()
         sendCommand(forward ? "frame-step" : "frame-back-step", args: [])
     }
@@ -310,28 +372,34 @@ public final class MPVPlayerEngine: PlayerEngine {
             cont.resume(throwing: CancellationError())
         }
 
-        let handleToDestroy = mpvHandle
-        mpvHandle = nil
+        let (handleToDestroy, rawBridgePtr) = handleBox.takeAll()
 
         let bridge = wakeupBridge
         wakeupBridge = nil
         bridge?.invalidate()
 
-        let rawBridgePtr = wakeupBridgePtr
-        wakeupBridgePtr = nil
+        let scratchDirToRemove = subtitleScratchDir
 
         if let handle = handleToDestroy {
             mpv_set_wakeup_callback(handle.pointer, nil, nil)
-            mpvQueue.sync {
-                mpv_terminate_destroy(handle.pointer)
+            // Keep metalLayer alive until mpv_terminate_destroy finishes on the serial mpvQueue,
+            // avoiding any main-thread blocking deadlock with MoltenVK.
+            let retainedLayer = metalLayer
+            mpvQueue.async {
+                withExtendedLifetime(retainedLayer) {
+                    mpv_terminate_destroy(handle.pointer)
+                }
+                if let rawBridgePtr {
+                    Unmanaged<MPVWakeupBridge>.fromOpaque(rawBridgePtr.pointer).release()
+                }
+                try? FileManager.default.removeItem(at: scratchDirToRemove)
             }
+        } else {
+            if let rawBridgePtr {
+                Unmanaged<MPVWakeupBridge>.fromOpaque(rawBridgePtr.pointer).release()
+            }
+            try? FileManager.default.removeItem(at: scratchDirToRemove)
         }
-
-        if let rawBridgePtr {
-            Unmanaged<MPVWakeupBridge>.fromOpaque(rawBridgePtr).release()
-        }
-
-        try? FileManager.default.removeItem(at: subtitleScratchDir)
 
         currentTime = 0
         duration = 0
@@ -385,12 +453,17 @@ public final class MPVPlayerEngine: PlayerEngine {
         mpv_set_option_string(handle, "sub-codepage", "utf8:cp1256")
         mpv_set_option_string(handle, "sub-ass-force-margins", "yes")
 
-        // Respect initial paused/speed/subtitle state before opening media.
+        // Respect initial paused/speed/subtitle/background state before opening media.
         mpv_set_option_string(handle, "pause", pendingAutoPlay ? "no" : "yes")
         mpv_set_option_string(handle, "speed", String(format: "%.2f", playbackRate))
         mpv_set_option_string(handle, "sub-scale", String(format: "%.2f", subtitleSize.scaleFactor))
         mpv_set_option_string(handle, "sub-delay", String(format: "%.2f", subtitleDelay))
         mpv_set_option_string(handle, "sub-back-color", subtitleBackgroundEnabled ? "#AA000000" : "#00000000")
+
+        if isBackgrounded {
+            savedVideoTrackForBackground = "auto"
+            mpv_set_option_string(handle, "vid", "no")
+        }
 
         if pendingStartPosition > 0.5 {
             mpv_set_option_string(handle, "start", String(format: "%.3f", pendingStartPosition))
@@ -403,8 +476,6 @@ public final class MPVPlayerEngine: PlayerEngine {
             throw MediaLoadError.engineUnavailable(errText)
         }
 
-        mpvHandle = SendableMPVHandle(pointer: handle)
-
         // Observe live properties for HUD synchronization.
         mpv_observe_property(handle, 0, "time-pos", MPV_FORMAT_DOUBLE)
         mpv_observe_property(handle, 0, "duration", MPV_FORMAT_DOUBLE)
@@ -412,15 +483,20 @@ public final class MPVPlayerEngine: PlayerEngine {
         mpv_observe_property(handle, 0, "paused-for-cache", MPV_FORMAT_FLAG)
         mpv_observe_property(handle, 0, "eof-reached", MPV_FORMAT_FLAG)
         mpv_observe_property(handle, 0, "track-list/count", MPV_FORMAT_INT64)
+        mpv_observe_property(handle, 0, "video-params/w", MPV_FORMAT_DOUBLE)
         mpv_observe_property(handle, 0, "video-params/sig-peak", MPV_FORMAT_DOUBLE)
         mpv_observe_property(handle, 0, "video-params/gamma", MPV_FORMAT_STRING)
+        mpv_observe_property(handle, 0, "video-params/colormatrix", MPV_FORMAT_STRING)
 
         let bridge = MPVWakeupBridge { [weak self] in
             self?.scheduleEventDrain()
         }
         wakeupBridge = bridge
         let rawPtr = Unmanaged.passRetained(bridge).toOpaque()
-        wakeupBridgePtr = rawPtr
+        handleBox.set(
+            handle: SendableMPVHandle(pointer: handle),
+            wakeupBridgePtr: SendableRawPointer(pointer: rawPtr)
+        )
 
         mpv_set_wakeup_callback(handle, { ctx in
             guard let ctx else { return }
@@ -440,8 +516,9 @@ public final class MPVPlayerEngine: PlayerEngine {
     }
 
     private nonisolated func drainEventsOnMPVQueue() {
-        guard let handle = mpvHandle else { return }
+        guard let handle = handleBox.currentHandle else { return }
         while true {
+            guard handleBox.currentHandle != nil else { break }
             guard let eventPtr = mpv_wait_event(handle.pointer, 0) else { break }
             let event = eventPtr.pointee
             if event.event_id == MPV_EVENT_NONE {
@@ -532,8 +609,8 @@ public final class MPVPlayerEngine: PlayerEngine {
             currentTime = pos
         }
 
+        refreshVerifiedVideoMetadata(notifyDelegateIfChanged: false)
         refreshTracksAndChapters()
-        refreshVerifiedVideoMetadata()
 
         if let cont = loadContinuation {
             loadContinuation = nil
@@ -598,11 +675,11 @@ public final class MPVPlayerEngine: PlayerEngine {
             }
         case "track-list/count":
             if (intVal ?? 0) > 0 {
+                refreshVerifiedVideoMetadata(notifyDelegateIfChanged: false)
                 refreshTracksAndChapters()
-                refreshVerifiedVideoMetadata()
             }
-        case "video-params/sig-peak", "video-params/gamma":
-            refreshVerifiedVideoMetadata()
+        case "video-params/w", "video-params/sig-peak", "video-params/gamma", "video-params/colormatrix":
+            refreshVerifiedVideoMetadata(notifyDelegateIfChanged: true)
         default:
             break
         }
@@ -639,7 +716,7 @@ public final class MPVPlayerEngine: PlayerEngine {
     }
 
     private func refreshTracksAndChapters() {
-        guard !isStopped, mpvHandle != nil else { return }
+        guard !isStopped, handleBox.currentHandle != nil else { return }
 
         if let jsonStr = getStringPropertySync("track-list"),
            let data = jsonStr.data(using: .utf8),
@@ -723,25 +800,17 @@ public final class MPVPlayerEngine: PlayerEngine {
         delegate?.playerEngineDidUpdateTracks(self)
     }
 
-    private func refreshVerifiedVideoMetadata() {
-        guard !isStopped, mpvHandle != nil else { return }
+    private func refreshVerifiedVideoMetadata(notifyDelegateIfChanged: Bool) {
+        guard !isStopped, handleBox.currentHandle != nil else { return }
+
+        let prevResolution = verifiedResolution
+        let prevHDR = verifiedHDR
+        let prevCodec = videoCodecSummary
 
         if let w = getDoublePropertySync("video-params/w"),
            let h = getDoublePropertySync("video-params/h"),
            w > 0, h > 0 {
-            let maxDim = max(w, h)
-            let minDim = min(w, h)
-            if maxDim >= 3800 || minDim >= 2100 {
-                verifiedResolution = "4K"
-            } else if maxDim >= 2500 || minDim >= 1400 {
-                verifiedResolution = "1440p"
-            } else if maxDim >= 1880 || minDim >= 1040 {
-                verifiedResolution = "1080p"
-            } else if maxDim >= 1240 || minDim >= 700 {
-                verifiedResolution = "720p"
-            } else {
-                verifiedResolution = "\(Int(minDim.rounded()))p"
-            }
+            verifiedResolution = MediaMetadataFormatter.resolutionLabel(width: w, height: h)
         }
 
         if let codec = getStringPropertySync("video-codec"), !codec.isEmpty {
@@ -762,18 +831,24 @@ public final class MPVPlayerEngine: PlayerEngine {
         } else {
             verifiedHDR = .sdr
         }
+
+        if notifyDelegateIfChanged,
+           (verifiedResolution != prevResolution || verifiedHDR != prevHDR || videoCodecSummary != prevCodec) {
+            delegate?.playerEngineDidUpdateTracks(self)
+        }
     }
 
     // MARK: - Option & Command Helpers
 
     private func applyAspectMode() {
-        guard mpvHandle != nil else { return }
+        guard handleBox.currentHandle != nil else { return }
+        // Always reset user pinch/pan offsets when switching aspect modes cleanly.
+        setDoubleProperty("video-pan-x", 0.0)
+        setDoubleProperty("video-pan-y", 0.0)
         switch aspectMode {
         case .fit:
             setDoubleProperty("panscan", 0.0)
             setDoubleProperty("video-zoom", 0.0)
-            setDoubleProperty("video-pan-x", 0.0)
-            setDoubleProperty("video-pan-y", 0.0)
         case .fill:
             setDoubleProperty("panscan", 1.0)
             setDoubleProperty("video-zoom", 0.0)
@@ -788,7 +863,7 @@ public final class MPVPlayerEngine: PlayerEngine {
     }
 
     private func sendCommand(_ command: String, args: [String]) {
-        guard let handle = mpvHandle else { return }
+        guard let handle = handleBox.currentHandle else { return }
         let fullArgs = [command] + args
         mpvQueue.async {
             var cArgs: [UnsafePointer<CChar>?] = fullArgs.map { UnsafePointer<CChar>(strdup($0)) }
@@ -803,14 +878,14 @@ public final class MPVPlayerEngine: PlayerEngine {
     }
 
     private func setStringProperty(_ name: String, _ value: String) {
-        guard let handle = mpvHandle else { return }
+        guard let handle = handleBox.currentHandle else { return }
         mpvQueue.async {
             _ = mpv_set_property_string(handle.pointer, name, value)
         }
     }
 
     private func setDoubleProperty(_ name: String, _ value: Double) {
-        guard let handle = mpvHandle else { return }
+        guard let handle = handleBox.currentHandle else { return }
         mpvQueue.async {
             var mutableValue = value
             _ = mpv_set_property(handle.pointer, name, MPV_FORMAT_DOUBLE, &mutableValue)
@@ -818,7 +893,7 @@ public final class MPVPlayerEngine: PlayerEngine {
     }
 
     private func setFlagProperty(_ name: String, _ value: Bool) {
-        guard let handle = mpvHandle else { return }
+        guard let handle = handleBox.currentHandle else { return }
         mpvQueue.async {
             var flag: Int32 = value ? 1 : 0
             _ = mpv_set_property(handle.pointer, name, MPV_FORMAT_FLAG, &flag)
@@ -826,21 +901,21 @@ public final class MPVPlayerEngine: PlayerEngine {
     }
 
     private func getStringPropertySync(_ name: String) -> String? {
-        guard let handle = mpvHandle else { return nil }
+        guard let handle = handleBox.currentHandle else { return nil }
         guard let cStr = mpv_get_property_string(handle.pointer, name) else { return nil }
         defer { mpv_free(cStr) }
         return String(cString: cStr)
     }
 
     private func getDoublePropertySync(_ name: String) -> Double? {
-        guard let handle = mpvHandle else { return nil }
+        guard let handle = handleBox.currentHandle else { return nil }
         var val: Double = 0
         guard mpv_get_property(handle.pointer, name, MPV_FORMAT_DOUBLE, &val) >= 0 else { return nil }
         return val
     }
 
     private func getFlagPropertySync(_ name: String) -> Bool {
-        guard let handle = mpvHandle else { return false }
+        guard let handle = handleBox.currentHandle else { return false }
         var val: Int32 = 0
         guard mpv_get_property(handle.pointer, name, MPV_FORMAT_FLAG, &val) >= 0 else { return false }
         return val != 0
@@ -853,21 +928,15 @@ public final class MPVPlayerEngine: PlayerEngine {
     private static func formatChannels(count: Int?, layout: String?) -> String? {
         if let layout, !layout.isEmpty {
             switch layout.lowercased() {
-            case "mono": return "Mono"
-            case "stereo": return "Stereo"
+            case "mono": return MediaMetadataFormatter.channelLayoutLabel(channels: 1)
+            case "stereo": return MediaMetadataFormatter.channelLayoutLabel(channels: 2)
             case "5.1", "5.1(side)": return "5.1"
             case "7.1": return "7.1"
             default: break
             }
         }
         guard let count, count > 0 else { return nil }
-        switch count {
-        case 1: return "Mono"
-        case 2: return "Stereo"
-        case 6: return "5.1"
-        case 8: return "7.1"
-        default: return "\(count)ch"
-        }
+        return MediaMetadataFormatter.channelLayoutLabel(channels: count)
     }
 
     private static func prettyCodecName(_ raw: String) -> String {

@@ -3,9 +3,8 @@ import AVKit
 import SwiftUI
 import UIKit
 
-/// Native `AVPlayerLayer` container view supporting Picture in Picture,
-/// background-audio layer detaching, and lossless aspect framing.
-final class AVPlayerLayerContainerView: UIView {
+/// Inner backing view owning the `AVPlayerLayer` so zoom/pan transforms never disturb SwiftUI's root frame.
+private final class AVPlayerLayerHostingView: UIView {
     override class var layerClass: AnyClass {
         AVPlayerLayer.self
     }
@@ -20,13 +19,42 @@ final class AVPlayerLayerContainerView: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = .black
-        clipsToBounds = true
         playerLayer.backgroundColor = UIColor.black.cgColor
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) is not supported")
+    }
+}
+
+/// Native `AVPlayerLayer` container view supporting Picture in Picture,
+/// background-audio layer detaching, and lossless aspect framing without mutating root transform.
+final class AVPlayerLayerContainerView: UIView {
+    private let contentView = AVPlayerLayerHostingView()
+    private var currentVideoTransform: CGAffineTransform = .identity
+
+    var playerLayer: AVPlayerLayer {
+        contentView.playerLayer
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .black
+        clipsToBounds = true
+        addSubview(contentView)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        contentView.transform = .identity
+        contentView.frame = bounds
+        contentView.transform = currentVideoTransform
     }
 
     func applyVideoTransform(aspectMode: AspectMode, zoomScale: CGFloat, panOffset: CGSize) {
@@ -45,8 +73,9 @@ final class AVPlayerLayerContainerView: UIView {
                 .translatedBy(x: panOffset.width, y: panOffset.height)
                 .scaledBy(x: effectiveScale, y: effectiveScale)
         }
-        if self.transform != transform {
-            self.transform = transform
+        if currentVideoTransform != transform {
+            currentVideoTransform = transform
+            contentView.transform = transform
         }
     }
 }

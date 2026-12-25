@@ -1,3 +1,4 @@
+import CoreMedia
 import Foundation
 import XCTest
 @testable import AliPlay
@@ -88,5 +89,38 @@ final class MediaProberTests: XCTestCase {
         XCTAssertEqual(result.recommendedEngine, .mpv)
         XCTAssertEqual(result.discoveredSubtitles.count, 1)
         XCTAssertEqual(result.discoveredSubtitles.first?.languageCode, "ar")
+    }
+
+    func testEmbeddedStyledOrBitmapSubtitlesRouteToMPV() {
+        func fourCC(_ text: String) -> FourCharCode {
+            let padded = text.padding(toLength: 4, withPad: " ", startingAt: 0)
+            let bytes = Array(padded.utf8)
+            return (UInt32(bytes[0]) << 24)
+                | (UInt32(bytes[1]) << 16)
+                | (UInt32(bytes[2]) << 8)
+                | UInt32(bytes[3])
+        }
+
+        XCTAssertTrue(MediaProber.subtitleCodecRequiresMPV(fourCC("ass ")))
+        XCTAssertTrue(MediaProber.subtitleCodecRequiresMPV(fourCC("ssa ")))
+        XCTAssertTrue(MediaProber.subtitleCodecRequiresMPV(fourCC("pgs ")))
+        XCTAssertTrue(MediaProber.subtitleCodecRequiresMPV(fourCC("hdmv")))
+        XCTAssertTrue(MediaProber.subtitleCodecRequiresMPV(fourCC("subp")))
+        XCTAssertFalse(MediaProber.subtitleCodecRequiresMPV(fourCC("tx3g")))
+        XCTAssertFalse(MediaProber.subtitleCodecRequiresMPV(fourCC("wvtt")))
+    }
+
+    func testMediaMetadataFormatterResolutionAndChannelLabels() {
+        XCTAssertEqual(MediaMetadataFormatter.resolutionLabel(width: 3840, height: 2160), "4K")
+        XCTAssertEqual(MediaMetadataFormatter.resolutionLabel(width: 1920, height: 1080), "1080p")
+        XCTAssertEqual(MediaMetadataFormatter.resolutionLabel(width: 1280, height: 720), "720p")
+        XCTAssertEqual(MediaMetadataFormatter.resolutionLabel(width: 360, height: 640), "360p")
+        XCTAssertNil(MediaMetadataFormatter.resolutionLabel(width: 0, height: 0))
+
+        XCTAssertEqual(MediaMetadataFormatter.channelLayoutLabel(channels: 6), "5.1")
+        XCTAssertEqual(MediaMetadataFormatter.channelLayoutLabel(channels: 8), "7.1")
+        XCTAssertNotNil(MediaMetadataFormatter.channelLayoutLabel(channels: 1))
+        XCTAssertNotNil(MediaMetadataFormatter.channelLayoutLabel(channels: 2))
+        XCTAssertNil(MediaMetadataFormatter.channelLayoutLabel(channels: 0))
     }
 }

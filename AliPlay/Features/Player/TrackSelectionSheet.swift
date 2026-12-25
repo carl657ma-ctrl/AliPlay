@@ -68,6 +68,7 @@ struct TrackSelectionSheet: View {
                     .foregroundStyle(.secondary)
             } else {
                 ForEach(session.audioTracks) { track in
+                    let isSelected = session.selectedAudioTrackID == track.id
                     Button {
                         session.selectAudioTrack(id: track.id)
                     } label: {
@@ -82,13 +83,15 @@ struct TrackSelectionSheet: View {
                                 }
                             }
                             Spacer()
-                            if session.selectedAudioTrackID == track.id {
+                            if isSelected {
                                 Image(systemName: "checkmark")
                                     .font(.body.weight(.semibold))
                                     .foregroundStyle(Color.accentColor)
+                                    .accessibilityHidden(true)
                             }
                         }
                     }
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
                     .accessibilityIdentifier("tracks.audio.\(track.index)")
                 }
             }
@@ -100,7 +103,8 @@ struct TrackSelectionSheet: View {
     // MARK: - 2. Subtitles
 
     private var subtitlesSection: some View {
-        Section {
+        let isSubtitlesOff = session.selectedSubtitleTrackID == nil
+        return Section {
             Button {
                 session.selectSubtitleTrack(id: nil)
             } label: {
@@ -108,16 +112,19 @@ struct TrackSelectionSheet: View {
                     Text("tracks.subtitlesOff")
                         .foregroundStyle(.primary)
                     Spacer()
-                    if session.selectedSubtitleTrackID == nil {
+                    if isSubtitlesOff {
                         Image(systemName: "checkmark")
                             .font(.body.weight(.semibold))
                             .foregroundStyle(Color.accentColor)
+                            .accessibilityHidden(true)
                     }
                 }
             }
+            .accessibilityAddTraits(isSubtitlesOff ? .isSelected : [])
             .accessibilityIdentifier("tracks.subtitlesOff")
 
             ForEach(session.subtitleTracks) { track in
+                let isSelected = session.selectedSubtitleTrackID == track.id
                 Button {
                     session.selectSubtitleTrack(id: track.id)
                 } label: {
@@ -132,13 +139,15 @@ struct TrackSelectionSheet: View {
                             }
                         }
                         Spacer()
-                        if session.selectedSubtitleTrackID == track.id {
+                        if isSelected {
                             Image(systemName: "checkmark")
                                 .font(.body.weight(.semibold))
                                 .foregroundStyle(Color.accentColor)
+                                .accessibilityHidden(true)
                         }
                     }
                 }
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
                 .accessibilityIdentifier("tracks.subtitle.\(track.index)")
             }
 
@@ -150,20 +159,19 @@ struct TrackSelectionSheet: View {
             .accessibilityIdentifier("tracks.addExternalSubtitleButton")
 
             if session.capabilities.supportsSubtitleDelay {
-                HStack {
-                    Text("tracks.subtitleDelay")
-                    Spacer()
-                    Text(PlaybackTimeFormatter.formatSubtitleDelay(session.subtitleDelay))
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                    Stepper(
-                        "",
-                        value: $session.subtitleDelay,
-                        in: -30...30,
-                        step: 0.25
-                    )
-                    .labelsHidden()
-                    .accessibilityLabel(Text("tracks.subtitleDelay"))
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        Text("tracks.subtitleDelay")
+                        Spacer()
+                        subtitleDelayControls
+                    }
+                    VStack(alignment: .leading, spacing: AliPlayDesign.Spacing.xSmall) {
+                        Text("tracks.subtitleDelay")
+                        HStack {
+                            Spacer()
+                            subtitleDelayControls
+                        }
+                    }
                 }
                 .accessibilityIdentifier("tracks.subtitleDelayRow")
             }
@@ -188,6 +196,21 @@ struct TrackSelectionSheet: View {
         }
     }
 
+    @ViewBuilder
+    private var subtitleDelayControls: some View {
+        Text(PlaybackTimeFormatter.formatSubtitleDelay(session.subtitleDelay))
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
+        Stepper(
+            "",
+            value: $session.subtitleDelay,
+            in: -30...30,
+            step: 0.25
+        )
+        .labelsHidden()
+        .accessibilityLabel(Text("tracks.subtitleDelay"))
+    }
+
     // MARK: - 3. Chapters
 
     private var chaptersSection: some View {
@@ -199,6 +222,7 @@ struct TrackSelectionSheet: View {
             } else {
                 ForEach(session.chapters) { chapter in
                     Button {
+                        HapticFeedback.selection()
                         Task {
                             await session.seek(to: chapter.startTime, accurate: true)
                             dismiss()
@@ -228,6 +252,7 @@ struct TrackSelectionSheet: View {
     private var speedSection: some View {
         Section {
             ForEach(PlaybackSpeed.allCases) { speed in
+                let isSelected = session.playbackSpeed == speed
                 Button {
                     session.setSpeed(speed)
                 } label: {
@@ -236,13 +261,15 @@ struct TrackSelectionSheet: View {
                             .monospacedDigit()
                             .foregroundStyle(.primary)
                         Spacer()
-                        if session.playbackSpeed == speed {
+                        if isSelected {
                             Image(systemName: "checkmark")
                                 .font(.body.weight(.semibold))
                                 .foregroundStyle(Color.accentColor)
+                                .accessibilityHidden(true)
                         }
                     }
                 }
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
                 .accessibilityIdentifier("tracks.speed.\(speed.rawValue)")
             }
         } header: {

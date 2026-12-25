@@ -2,7 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Bindable var settings: AppSettings
-    @Bindable var coordinator: AppCoordinator
+    let coordinator: AppCoordinator
     @Environment(\.dismiss) private var dismiss
 
     @State private var isConfirmingClear = false

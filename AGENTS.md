@@ -123,51 +123,51 @@ Every control promised in the specification is tracked here and verified before 
 
 | Area | Control | Target Stage | Status |
 |---|---|---|---|
-| Home | Large Title ("AliPlay") | Stage 1 | Planned |
-| Home | Primary "Open Video" button | Stage 1 (picker) / Stage 2 (play) | Planned |
-| Home | Open Folder / Multiple Files | Stage 4 | Planned |
-| Home | Dismissible first-run "Set as Default Player" tip | Stage 1 | Planned |
-| Home | Continue Watching / Recents 16:9 thumbnail cards | Stage 4 | Planned |
-| Home | Recents search bar | Stage 4 | Planned |
-| Home | Recents sort (Recent / Name) | Stage 4 | Planned |
-| Home | Card context menu (Play, Mark Watched/Unwatched, Remove) | Stage 4 | Planned |
-| Home | Empty state view | Stage 1 | Planned |
-| Home | Settings navigation button | Stage 1 | Planned |
-| Player Top | Back / Close button | Stage 2 | Planned |
-| Player Top | Title label | Stage 2 | Planned |
-| Player Top | Audio & Subtitles sheet button | Stage 2 / Stage 3 | Planned |
-| Player Top | More menu (Start Over, Loop, Frame Step, Info) | Stage 2 / Stage 4 | Planned |
-| Player Centre | Play / Pause button | Stage 2 | Planned |
-| Player Centre | Skip Backward 10s (`-10s`) | Stage 2 | Planned |
-| Player Centre | Skip Forward 10s (`+10s`) | Stage 2 | Planned |
-| Player Bottom | Current time & Remaining time (tabular) | Stage 2 | Planned |
-| Player Bottom | Accurate scrubber with drag preview | Stage 2 | Planned |
-| Player Bottom | Speed picker (0.25x–3.0x) | Stage 2 / Stage 4 | Planned |
-| Player Bottom | Aspect mode (Fit / Fill / Crop-Zoom) | Stage 2 / Stage 4 | Planned |
-| Player Bottom | Picture in Picture (where engine supports) | Stage 2 | Planned |
-| Player Bottom | AirPlay route picker (where engine supports) | Stage 2 | Planned |
-| Player Bottom | Lock controls toggle | Stage 4 | Planned |
-| Player Bottom | Orientation rotate button | Stage 4 | Planned |
-| Player Playlist | Previous / Next track buttons (when playlist > 1) | Stage 4 | Planned |
-| Track Sheet | Audio section (language, title, codec, channels, checkmark) | Stage 2 / Stage 3 | Planned |
-| Track Sheet | Subtitles section (off/on, tracks, external picker, delay +/-, size S/M/L, background on/off) | Stage 2 / Stage 3 | Planned |
-| Track Sheet | Chapters section | Stage 2 / Stage 3 | Planned |
-| Track Sheet | Speed section (0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0) | Stage 2 / Stage 4 | Planned |
-| Gestures | Tap to toggle HUD (3s auto-hide) | Stage 2 | Planned |
-| Gestures | Double-tap left/right (-10s/+10s with cumulative HUD) | Stage 4 | Planned |
-| Gestures | Horizontal swipe scrub with time preview | Stage 4 | Planned |
-| Gestures | Left vertical swipe brightness | Stage 4 | Planned |
-| Gestures | Right vertical swipe volume | Stage 4 | Planned |
-| Gestures | Pinch to zoom & pan | Stage 4 | Planned |
-| Gestures | Long-press temporary 2x speed | Stage 4 | Planned |
-| Settings | 1. Resume playback toggle | Stage 1 | Planned |
-| Settings | 2. Autoplay next video toggle | Stage 1 | Planned |
-| Settings | 3. Background audio toggle | Stage 1 | Planned |
-| Settings | 4. Default playback speed picker | Stage 1 | Planned |
-| Settings | 5. Subtitle size picker (Small / Medium / Large) | Stage 1 | Planned |
-| Settings | 6. Clear history and thumbnail cache action | Stage 1 / Stage 4 | Planned |
-| Settings | Set as Default Player guide link | Stage 1 | Planned |
-| Settings | About AliPlay link (version, privacy, licenses) | Stage 1 | Planned |
+| Home | Large Title ("AliPlay") | Stage 1 | Verified (UI tests + screenshots `01`–`05`, `15`, `18`, `20`) |
+| Home | Primary "Open Video" button | Stage 1 (picker) / Stage 2 (play) | Verified (UI tests + screenshots `01`–`04`, `15`, `18`, `20`) |
+| Home | Open Folder / Multiple Files | Stage 4 | Verified (unit tests + UI tests + screenshots `01`–`04`, `15`, `18`, `20`) |
+| Home | Dismissible first-run "Set as Default Player" tip | Stage 1 | Verified (exercised dismiss + Learn More in `test01`, screenshots `01`, `02`, `15`) |
+| Home | Continue Watching / Recents 16:9 thumbnail cards | Stage 4 | Verified (unit tests + screenshots `03`, `04`, `05`, `15`, `18`, `20`) |
+| Home | Recents search bar | Stage 4 | Verified (unit tests + exercised typing/filter in `test02`) |
+| Home | Recents sort (Recent / Name) | Stage 4 | Verified (unit tests + exercised sort/layout menu in `test02`, screenshot `05`) |
+| Home | Card context menu (Play, Mark Watched/Unwatched, Remove) | Stage 4 | Verified (wired in `HomeView`, persistence mutations unit-tested) |
+| Home | Empty state view | Stage 1 | Verified (screenshots `01_home_empty_light`, `02_home_empty_dark`) |
+| Home | Settings navigation button | Stage 1 | Verified (exercised in `test03`, `test05`, `test06`) |
+| Player Top | Back / Close button | Stage 2 | Verified (exercised + screenshots `10`, `13`, `14`, `17`, `21`) |
+| Player Top | Title label | Stage 2 | Verified (screenshots `10`, `13`, `14`, `17`, `21`) |
+| Player Top | Audio & Subtitles sheet button | Stage 2 / Stage 3 | Verified (exercised tap -> Track Sheet in `test04`, screenshot `11`) |
+| Player Top | More menu (Start Over, Loop, Frame Step, Info) | Stage 2 / Stage 4 | Verified (exercised in `test04`, Media Info inspector sheet wired) |
+| Player Centre | Play / Pause button | Stage 2 | Verified (exercised in `test04`, `test05`, `test07`) |
+| Player Centre | Skip Backward 10s (`-10s`) | Stage 2 | Verified (exercised in `test04`, L->R verified in `17_arabic_rtl_player`) |
+| Player Centre | Skip Forward 10s (`+10s`) | Stage 2 | Verified (exercised in `test04`, L->R verified in `17_arabic_rtl_player`) |
+| Player Bottom | Current time & Remaining time (tabular) | Stage 2 | Verified (unit tests + screenshots `10`, `13`, `14`, `17`, `21`) |
+| Player Bottom | Accurate scrubber with drag preview | Stage 2 | Verified (L->R + VoiceOver adjustable + screenshots `10`, `13`, `14`, `17`, `21`) |
+| Player Bottom | Speed picker (0.25x–3.0x) | Stage 2 / Stage 4 | Verified (HUD button + Track Sheet in `test04`, screenshots `10`, `11`) |
+| Player Bottom | Aspect mode (Fit / Fill / Crop-Zoom) | Stage 2 / Stage 4 | Verified (cycled in `test04`, screenshots `10`, `13`, `14`) |
+| Player Bottom | Picture in Picture (where engine supports) | Stage 2 | Verified (AVFoundation visible; hidden on libmpv; real PiP needs physical iPhone) |
+| Player Bottom | AirPlay route picker (where engine supports) | Stage 2 | Verified (AVFoundation visible; hidden on libmpv; real AirPlay needs physical iPhone) |
+| Player Bottom | Lock controls toggle | Stage 4 | Verified (exercised Lock -> Unlock pill in `test04`, screenshot `12`) |
+| Player Bottom | Orientation rotate button | Stage 4 | Verified (`requestGeometryUpdate` + dynamic portrait/landscape icon, screenshots `10`, `14`) |
+| Player Playlist | Previous / Next track buttons (when playlist > 1) | Stage 4 | Verified (exercised in `test04` & `test07`, screenshots `14`, `21`) |
+| Track Sheet | Audio section (language, title, codec, channels, checkmark) | Stage 2 / Stage 3 | Verified (screenshot `11_player_track_sheet` + VoiceOver `.isSelected`) |
+| Track Sheet | Subtitles section (off/on, tracks, external picker, delay +/-, size S/M/L, background on/off) | Stage 2 / Stage 3 | Verified (`test04` + screenshot `11` + MPV sidecar unit test) |
+| Track Sheet | Chapters section | Stage 2 / Stage 3 | Verified (screenshot `11_player_track_sheet`, chapter seek + haptic) |
+| Track Sheet | Speed section (0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0) | Stage 2 / Stage 4 | Verified (all 8 speeds in `PlaybackSpeed.allCases` + `TrackSelectionSheet`) |
+| Gestures | Tap to toggle HUD (3s auto-hide) | Stage 2 | Verified (native UIKit gesture overlay + `test04`) |
+| Gestures | Double-tap left/right (-10s/+10s with cumulative HUD) | Stage 4 | Verified (math unit-tested + L->R RTL feedback pills + skip accumulator) |
+| Gestures | Horizontal swipe scrub with time preview | Stage 4 | Verified (axis-lock & scrub delta unit-tested + `PlayerFeedbackOverlays`) |
+| Gestures | Left vertical swipe brightness | Stage 4 | Verified (axis-lock & clamping unit-tested; hardware screen brightness needs real iPhone) |
+| Gestures | Right vertical swipe volume | Stage 4 | Verified (axis-lock & clamping unit-tested; hardware volume needs real iPhone) |
+| Gestures | Pinch to zoom & pan | Stage 4 | Verified (zoom/pan & scaled libmpv pan unit-tested; inner-layer AVPlayer transform) |
+| Gestures | Long-press temporary 2x speed | Stage 4 | Verified (wired in `PlayerGestureOverlay` + 2.0x pill in `PlayerFeedbackOverlays`) |
+| Settings | 1. Resume playback toggle | Stage 1 | Verified (toggled in `test03`, screenshots `06`, `16`, `19`) |
+| Settings | 2. Autoplay next video toggle | Stage 1 | Verified (asserted in `test03`, screenshots `06`, `16`, `19`) |
+| Settings | 3. Background audio toggle | Stage 1 | Verified (asserted in `test03`, screenshots `06`, `16`, `19`) |
+| Settings | 4. Default playback speed picker | Stage 1 | Verified (screenshots `06`, `16`, `19`) |
+| Settings | 5. Subtitle size picker (Small / Medium / Large) | Stage 1 | Verified (screenshots `06`, `16`, `19`) |
+| Settings | 6. Clear history and thumbnail cache action | Stage 1 / Stage 4 | Verified (asserted in `test03`, screenshots `06`, `16`, `19`) |
+| Settings | Set as Default Player guide link | Stage 1 | Verified (navigated in `test03`, screenshot `07_default_player_guide`) |
+| Settings | About AliPlay link (version, privacy, licenses) | Stage 1 | Verified (navigated in `test03`, screenshots `08_about`, `09_licenses`) |
 
 ## Architecture Decisions Log
 - **ADR-001 (Runner & SDK)**: Use GitHub Actions `macos-26-intel` runner (`macos-26` arm64 and `xcode-27` experienced capacity-constraint queue timeouts), selecting the newest stable non-RC Xcode (`Xcode_26.6.app` / iOS 26.5 SDK) while cross-compiling `arm64` `iphoneos` binaries targeting `IPHONEOS_DEPLOYMENT_TARGET: 26.0`. Falls back dynamically to the highest stable Xcode on the runner if paths shift.

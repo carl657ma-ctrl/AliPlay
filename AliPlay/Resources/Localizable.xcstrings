@@ -113,6 +113,54 @@
         }
       }
     },
+    "audio.channels.count %lld": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld قنوات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lldch"
+          }
+        }
+      }
+    },
+    "audio.channels.mono": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أحادي"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mono"
+          }
+        }
+      }
+    },
+    "audio.channels.stereo": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ستيريو"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stereo"
+          }
+        }
+      }
+    },
     "chapters.fallbackTitle %lld": {
       "localizations": {
         "ar": {
@@ -998,13 +1046,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "المحرك المقترح"
+            "value": "محرك التشغيل"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Selected Engine"
+            "value": "Playback Engine"
           }
         }
       }
@@ -1041,6 +1089,22 @@
         }
       }
     },
+    "inspector.hdr": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المدى الديناميكي"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dynamic Range"
+          }
+        }
+      }
+    },
     "inspector.inPlace": {
       "localizations": {
         "ar": {
@@ -1069,6 +1133,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "App Inbox"
+          }
+        }
+      }
+    },
+    "inspector.resolution": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الدقة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resolution"
           }
         }
       }
@@ -1116,7 +1196,23 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opened File"
+            "value": "Media Info"
+          }
+        }
+      }
+    },
+    "inspector.videoCodec": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ترميز الفيديو"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video Codec"
           }
         }
       }
@@ -1361,6 +1457,38 @@
         }
       }
     },
+    "media.genericAudio": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صوت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio"
+          }
+        }
+      }
+    },
+    "media.genericVideo": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فيديو"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video"
+          }
+        }
+      }
+    },
     "player.airplay": {
       "localizations": {
         "ar": {
@@ -1533,6 +1661,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lock Controls"
+          }
+        }
+      }
+    },
+    "player.menu.info": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "معلومات الملف"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Media Info"
           }
         }
       }

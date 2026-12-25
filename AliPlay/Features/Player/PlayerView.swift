@@ -8,7 +8,7 @@ struct PlayerView: View {
     let onClose: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var lockGlassNamespace
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         ZStack {
@@ -67,10 +67,7 @@ struct PlayerView: View {
             )
             .ignoresSafeArea()
 
-            PlayerFeedbackOverlays(
-                session: session,
-                lockGlassNamespace: lockGlassNamespace
-            )
+            PlayerFeedbackOverlays(session: session)
 
             switch session.state {
             case let .downloadingFromICloud(progress):
@@ -81,7 +78,6 @@ struct PlayerView: View {
                 if session.isHUDVisible && !session.isControlsLocked {
                     PlayerHUDView(
                         session: session,
-                        lockGlassNamespace: lockGlassNamespace,
                         onClose: onClose
                     )
                     .transition(.opacity)
@@ -92,6 +88,11 @@ struct PlayerView: View {
         .persistentSystemOverlays(session.isHUDVisible && !session.isControlsLocked ? .automatic : .hidden)
         .sheet(isPresented: $session.isTrackSheetPresented) {
             TrackSelectionSheet(session: session)
+                .environment(\.dynamicTypeSize, dynamicTypeSize)
+        }
+        .sheet(isPresented: $session.isInspectorSheetPresented) {
+            MediaInspectorSheet(session: session)
+                .environment(\.dynamicTypeSize, dynamicTypeSize)
         }
     }
 

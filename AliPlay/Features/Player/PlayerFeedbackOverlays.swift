@@ -5,18 +5,17 @@ import SwiftUI
 /// temporary 2.0x speed, zoom reset, and Locked-state Unlock pill.
 struct PlayerFeedbackOverlays: View {
     @Bindable var session: PlaybackSessionController
-    var lockGlassNamespace: Namespace.ID
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
 
     private var pillGlass: Glass {
-        let opacity = (reduceTransparency || colorSchemeContrast == .increased) ? 0.55 : 0.36
+        let opacity = (reduceTransparency || colorSchemeContrast == .increased) ? 0.68 : 0.46
         return .regular.tint(.black.opacity(opacity))
     }
 
     private var interactivePillGlass: Glass {
-        let opacity = (reduceTransparency || colorSchemeContrast == .increased) ? 0.55 : 0.36
+        let opacity = (reduceTransparency || colorSchemeContrast == .increased) ? 0.68 : 0.46
         return .regular.tint(.black.opacity(opacity)).interactive()
     }
 
@@ -50,8 +49,8 @@ struct PlayerFeedbackOverlays: View {
                                 .monospacedDigit()
                         }
                         .foregroundStyle(.white)
-                        .padding(.horizontal, AliPlayDesign.Spacing.medium)
-                        .padding(.vertical, AliPlayDesign.Spacing.small)
+                        .padding(.horizontal, AliPlayDesign.Spacing.standard)
+                        .frame(minHeight: AliPlayDesign.TouchTarget.minimum)
                         .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
@@ -64,7 +63,7 @@ struct PlayerFeedbackOverlays: View {
             }
             .padding(.top, AliPlayDesign.Spacing.xLarge)
 
-            // Cumulative double-tap skip feedback (-10s, -20s, +30s)
+            // Cumulative double-tap skip feedback (-10s physically left, +10s physically right in all locales)
             if session.cumulativeSkipDelta != 0 {
                 HStack {
                     if session.cumulativeSkipDelta < 0 {
@@ -77,6 +76,7 @@ struct PlayerFeedbackOverlays: View {
                             .padding(.trailing, AliPlayDesign.Spacing.section)
                     }
                 }
+                .environment(\.layoutDirection, .leftToRight)
                 .allowsHitTesting(false)
                 .transition(.opacity)
             }
@@ -127,7 +127,6 @@ struct PlayerFeedbackOverlays: View {
                         }
                         .buttonStyle(.plain)
                         .glassEffect(interactivePillGlass, in: .capsule)
-                        .glassEffectID("controlsLock", in: lockGlassNamespace)
                         .accessibilityIdentifier("player.unlockButton")
                     }
                     .padding(.bottom, AliPlayDesign.Spacing.xLarge)
@@ -186,7 +185,7 @@ struct PlayerFeedbackOverlays: View {
             Image(systemName: iconName)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(.white)
-                .frame(width: 24)
+                .frame(minWidth: 24)
 
             ProgressView(value: Double(value), total: 1.0)
                 .tint(.white)
@@ -196,7 +195,8 @@ struct PlayerFeedbackOverlays: View {
                 .font(.caption.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(.white)
-                .frame(width: 38, alignment: .trailing)
+                .frame(minWidth: 38, alignment: .trailing)
+                .fixedSize(horizontal: true, vertical: false)
         }
         .padding(.horizontal, AliPlayDesign.Spacing.standard)
         .padding(.vertical, AliPlayDesign.Spacing.medium)

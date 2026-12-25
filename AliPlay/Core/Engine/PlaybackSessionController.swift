@@ -20,6 +20,16 @@ public final class PlaybackSessionController {
     public private(set) var activeURL: URL?
     public private(set) var displayTitle: String = ""
     public private(set) var fileSizeBytes: Int64 = 0
+    public var activeFileName: String {
+        (preparedFile?.url ?? activeURL)?.lastPathComponent ?? ""
+    }
+    public var activeFileExtension: String {
+        (preparedFile?.url ?? activeURL)?.pathExtension ?? ""
+    }
+    public var isInPlaceAccess: Bool {
+        guard let url = preparedFile?.url ?? activeURL else { return true }
+        return !url.path.contains("/Documents/Inbox/")
+    }
     public private(set) var engineKind: EngineKind = .avFoundation
     public private(set) var capabilities: EngineCapabilities = EngineCapabilities(
         supportsPictureInPicture: false,
@@ -110,6 +120,15 @@ public final class PlaybackSessionController {
             }
         }
     }
+    public var isInspectorSheetPresented: Bool = false {
+        didSet {
+            if isInspectorSheetPresented {
+                cancelAutoHide()
+            } else {
+                scheduleAutoHideIfPlaying()
+            }
+        }
+    }
 
     // Gesture visual feedback & zoom/pan state
     public private(set) var cumulativeSkipDelta: Int = 0
@@ -139,14 +158,17 @@ public final class PlaybackSessionController {
     private var autoHideTask: Task<Void, Never>?
     private var unlockPillHideTask: Task<Void, Never>?
     private var skipFeedbackResetTask: Task<Void, Never>?
+    private var skipSeekTask: Task<Void, Never>?
     private var gaugeDismissTask: Task<Void, Never>?
     private var thumbnailCaptureTask: Task<Void, Never>?
     private var lifecycleObservers: [NSObjectProtocol] = []
     private var wasPlayingBeforeInterruption = false
     private var lastPersistTimestamp: Date = .distantPast
     private var hasAttemptedMPVFallback = false
+    private var isAppBackgrounded = false
     private var isClosed = false
     private var gestureScrubAnchorTime: TimeInterval = 0
+    private var pendingSkipTargetTime: TimeInterval?
 
     public init(settings: AppSettings, persistence: PlaybackPersistenceStore) {
         self.settings = settings
@@ -224,6 +246,7 @@ public final class PlaybackSessionController {
 
     public func startOver() {
         HapticFeedback.light()
+        cancelPendingSkip()
         Task { [weak self] in
             guard let self else { return }
             await self.seek(to: 0, accurate: true)
@@ -261,12 +284,7 @@ public final class PlaybackSessionController {
 
     public func skip(by delta: TimeInterval) {
         HapticFeedback.light()
-        let target = currentTime + delta
-        Task { [weak self] in
-            guard let self else { return }
-            await self.seek(to: target, accurate: false)
-            self.scheduleAutoHideIfPlaying()
-        }
+        enqueueRelativeSkip(by: delta)
     }
 
     public func seek(to time: TimeInterval, accurate: Bool) async {
@@ -428,15 +446,41 @@ public final class PlaybackSessionController {
             self?.cumulativeSkipDelta = 0
         }
 
-        let target = currentTime + TimeInterval(delta)
-        Task { [weak self] in
+        enqueueRelativeSkip(by: TimeInterval(delta))
+    }
+
+    private func enqueueRelativeSkip(by delta: TimeInterval) {
+        let base = pendingSkipTargetTime ?? currentTime
+        let unclamped = base + delta
+        let target: TimeInterval
+        if duration > 0 {
+            target = min(max(0, unclamped), max(0, duration - 0.1))
+        } else {
+            target = max(0, unclamped)
+        }
+        pendingSkipTargetTime = target
+        currentTime = target
+
+        skipSeekTask?.cancel()
+        skipSeekTask = Task { [weak self] in
             guard let self else { return }
             await self.seek(to: target, accurate: false)
+            if !Task.isCancelled, self.pendingSkipTargetTime == target {
+                self.pendingSkipTargetTime = nil
+            }
+            self.scheduleAutoHideIfPlaying()
         }
+    }
+
+    private func cancelPendingSkip() {
+        skipSeekTask?.cancel()
+        skipSeekTask = nil
+        pendingSkipTargetTime = nil
     }
 
     public func beginGestureScrub() {
         guard !isControlsLocked, duration > 0 else { return }
+        cancelPendingSkip()
         isScrubbing = true
         cancelAutoHide()
         gestureScrubAnchorTime = currentTime
@@ -508,7 +552,11 @@ public final class PlaybackSessionController {
         videoPanOffset = clampedOffset
 
         if let mpv = mpvEngine {
-            let norm = PlayerGestureMath.normalizedMPVPan(offset: clampedOffset, viewportSize: viewportSize)
+            let norm = PlayerGestureMath.normalizedMPVPan(
+                offset: clampedOffset,
+                zoomScale: clampedScale,
+                viewportSize: viewportSize
+            )
             mpv.setZoomAndPan(scale: Double(clampedScale), panX: norm.x, panY: norm.y)
         }
     }
@@ -521,6 +569,7 @@ public final class PlaybackSessionController {
     }
 
     public func beginScrubbing() {
+        cancelPendingSkip()
         isScrubbing = true
         cancelAutoHide()
     }
@@ -544,6 +593,7 @@ public final class PlaybackSessionController {
         thumbnailCaptureTask?.cancel()
         thumbnailCaptureTask = nil
         cancelAutoHide()
+        cancelPendingSkip()
         unlockPillHideTask?.cancel()
         unlockPillHideTask = nil
         skipFeedbackResetTask?.cancel()
@@ -555,7 +605,7 @@ public final class PlaybackSessionController {
             isTemporaryDoubleSpeedActive = false
         }
 
-        teardownActivePlayback(persistProgress: true)
+        teardownActivePlayback(persistProgress: true, keepAudioSessionActive: false)
         releasePlaylistLeases()
         playlist = []
         currentPlaylistIndex = 0
@@ -576,7 +626,12 @@ public final class PlaybackSessionController {
         loadTask?.cancel()
         fallbackTask?.cancel()
         thumbnailCaptureTask?.cancel()
-        teardownActivePlayback(persistProgress: activeURL != nil)
+        cancelPendingSkip()
+        let keepSessionActive = activeURL != nil && settings.backgroundAudio
+        teardownActivePlayback(
+            persistProgress: activeURL != nil,
+            keepAudioSessionActive: keepSessionActive
+        )
         hasAttemptedMPVFallback = false
         videoZoomScale = 1.0
         videoPanOffset = .zero
@@ -603,7 +658,10 @@ public final class PlaybackSessionController {
                     self.state = .downloadingFromICloud(progress: progress)
                 }
             }
-            try Task.checkCancellation()
+            if Task.isCancelled || isClosed {
+                prepared.lease.release()
+                return
+            }
 
             self.preparedFile = prepared
             self.displayTitle = prepared.displayTitle
@@ -637,6 +695,7 @@ public final class PlaybackSessionController {
                 } catch is CancellationError {
                     return
                 } catch {
+                    guard !hasAttemptedMPVFallback else { return }
                     hasAttemptedMPVFallback = true
                     await switchToMPVEngine(
                         startPosition: startPos,
@@ -672,7 +731,7 @@ public final class PlaybackSessionController {
         autoPlay: Bool,
         existingRecord: PlaybackRecord?
     ) async throws {
-        stopCurrentEngineOnly()
+        stopCurrentEngineOnly(preserveBackgroundDetach: isAppBackgrounded && settings.backgroundAudio)
 
         let engine = AVFoundationPlayerEngine()
         engine.delegate = self
@@ -687,6 +746,9 @@ public final class PlaybackSessionController {
         activeEngine = engine
         engineKind = engine.kind
         capabilities = engine.capabilities
+        if isAppBackgrounded && settings.backgroundAudio && !isPictureInPictureActive {
+            isInBackgroundWithoutPiP = true
+        }
 
         try await engine.load(url: url, startPosition: startPosition, autoPlay: autoPlay)
         try Task.checkCancellation()
@@ -713,7 +775,7 @@ public final class PlaybackSessionController {
     ) async {
         guard !isClosed, let url = preparedFile?.url ?? activeURL else { return }
 
-        stopCurrentEngineOnly()
+        stopCurrentEngineOnly(preserveBackgroundDetach: false)
         state = .loading
 
         let engine = MPVPlayerEngine()
@@ -723,6 +785,7 @@ public final class PlaybackSessionController {
         engine.subtitleBackgroundEnabled = subtitleBackgroundEnabled
         engine.subtitleDelay = subtitleDelay
         engine.setBackgroundAudioEnabled(settings.backgroundAudio)
+        engine.setInitiallyBackgrounded(isAppBackgrounded)
         engine.setRate(playbackSpeed.rawValue)
         engine.queueInitialExternalSubtitles(initialExternalSubtitles)
 
@@ -825,7 +888,7 @@ public final class PlaybackSessionController {
         }
     }
 
-    private func stopCurrentEngineOnly() {
+    private func stopCurrentEngineOnly(preserveBackgroundDetach: Bool = false) {
         activeEngine?.delegate = nil
         activeEngine?.stop()
         activeEngine = nil
@@ -833,16 +896,21 @@ public final class PlaybackSessionController {
         mpvEngine = nil
         isPictureInPictureActive = false
         isPictureInPicturePossible = false
-        isInBackgroundWithoutPiP = false
+        if !preserveBackgroundDetach {
+            isInBackgroundWithoutPiP = false
+        }
     }
 
-    private func teardownActivePlayback(persistProgress: Bool) {
+    private func teardownActivePlayback(persistProgress: Bool, keepAudioSessionActive: Bool = false) {
         if persistProgress {
             persistCurrentState(captureBookmark: false)
         }
         cancelAutoHide()
-        audioCoordinator.deactivate()
-        stopCurrentEngineOnly()
+        cancelPendingSkip()
+        if !keepAudioSessionActive {
+            audioCoordinator.deactivate()
+        }
+        stopCurrentEngineOnly(preserveBackgroundDetach: keepAudioSessionActive && isAppBackgrounded)
         preparedFile?.lease.release()
         preparedFile = nil
         for lease in externalSubtitleLeases {
@@ -956,18 +1024,38 @@ public final class PlaybackSessionController {
         }
     }
 
+    private var hudAutoHideDelay: Duration {
+#if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-AliPlayUITestMode") {
+            return .seconds(15)
+        }
+#endif
+        return .seconds(3)
+    }
+
     private func scheduleAutoHideIfPlaying() {
         cancelAutoHide()
-        guard !isControlsLocked, state == .playing, !isScrubbing, !isTrackSheetPresented else { return }
+        guard !isControlsLocked,
+              state == .playing,
+              !isScrubbing,
+              !isTrackSheetPresented,
+              !isInspectorSheetPresented else {
+            return
+        }
+        let delay = hudAutoHideDelay
         autoHideTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
             self?.autoHideIfStillPlaying()
         }
     }
 
     private func autoHideIfStillPlaying() {
-        if !isControlsLocked && state == .playing && !isScrubbing && !isTrackSheetPresented {
+        if !isControlsLocked
+            && state == .playing
+            && !isScrubbing
+            && !isTrackSheetPresented
+            && !isInspectorSheetPresented {
             isHUDVisible = false
         }
     }
@@ -984,8 +1072,9 @@ public final class PlaybackSessionController {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            Task { @MainActor [weak self] in
+            MainActor.assumeIsolated {
                 guard let self, !self.isClosed else { return }
+                self.isAppBackgrounded = true
                 self.persistCurrentState(captureBookmark: false)
                 if let mpv = self.mpvEngine {
                     mpv.setBackgroundAudioEnabled(self.settings.backgroundAudio)
@@ -1006,8 +1095,9 @@ public final class PlaybackSessionController {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            Task { @MainActor [weak self] in
+            MainActor.assumeIsolated {
                 guard let self, !self.isClosed else { return }
+                self.isAppBackgrounded = false
                 self.isInBackgroundWithoutPiP = false
                 self.activeEngine?.setBackgroundAudioEnabled(self.settings.backgroundAudio)
                 self.mpvEngine?.handleAppBackgroundStateChanged(isBackgrounded: false)
@@ -1020,7 +1110,7 @@ public final class PlaybackSessionController {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            Task { @MainActor [weak self] in
+            MainActor.assumeIsolated {
                 self?.persistCurrentState(captureBookmark: false)
             }
         }
@@ -1046,7 +1136,7 @@ extension PlaybackSessionController: PlayerEngineDelegate {
 
     public func playerEngine(_ engine: any PlayerEngine, didUpdateTime currentTime: TimeInterval, duration: TimeInterval) {
         guard engine === activeEngine else { return }
-        if !isScrubbing {
+        if !isScrubbing && pendingSkipTargetTime == nil {
             self.currentTime = currentTime
         }
         self.duration = duration
@@ -1058,7 +1148,12 @@ extension PlaybackSessionController: PlayerEngineDelegate {
 
     public func playerEngineDidUpdateTracks(_ engine: any PlayerEngine) {
         guard engine === activeEngine else { return }
+        let prevRes = verifiedResolution
+        let prevHDR = verifiedHDR
         syncEngineSnapshot(engine)
+        if verifiedResolution != prevRes || verifiedHDR != prevHDR {
+            persistCurrentState(captureBookmark: false)
+        }
     }
 
     public func playerEngineDidFinishPlayback(_ engine: any PlayerEngine) {

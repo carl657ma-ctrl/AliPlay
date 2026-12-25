@@ -61,8 +61,13 @@ final class FailureAndLifecycleTests: XCTestCase {
                 XCTAssertEqual(session.activeURL != nil, true, "Cycle \(cycle) should track opened URL")
             }
 
-            // Allow one runloop turn for ARC teardown of async tasks.
-            try await Task.sleep(for: .milliseconds(20))
+            // Allow cancelled async AVURLAsset / coordinator tasks to unwind on busy CI runners,
+            // while still failing deterministically if a true retain cycle or lease leak exists.
+            let settleDeadline = Date().addingTimeInterval(1.0)
+            while (weakSession != nil || SecurityScopedResourceLease.activeLeaseCount != baselineLeases)
+                && Date() < settleDeadline {
+                try await Task.sleep(for: .milliseconds(20))
+            }
             XCTAssertNil(weakSession, "PlaybackSessionController leaked on cycle \(cycle)")
             XCTAssertEqual(
                 SecurityScopedResourceLease.activeLeaseCount,
@@ -151,6 +156,56 @@ final class FailureAndLifecycleTests: XCTestCase {
         } catch let error as MediaLoadError {
             XCTAssertEqual(error, .fileNotFound)
         }
+    }
+
+    func testMPVEnginePreservesQueuedExternalSubtitlesAndCleansUpWithoutDeadlock() async throws {
+        let sampleAudio = tempDir.appendingPathComponent("mpv_sub_test.m4a")
+        try await Self.generateValidAudioOnlyM4A(to: sampleAudio)
+
+        let arabicSubURL = tempDir.appendingPathComponent("mpv_sub_test.ar.srt")
+        let srtText = "1\n00:00:00,000 --> 00:00:05,000\nمرحباً بالعالم\n"
+        try Data(srtText.utf8).write(to: arabicSubURL)
+
+        let candidate = ExternalSubtitleCandidate(
+            url: arabicSubURL,
+            languageCode: "ar",
+            displayTitle: "Arabic",
+            isArabic: true,
+            priorityScore: 100
+        )
+
+        let engine = MPVPlayerEngine()
+        // Exercise backgrounded vid=no init cleanly on headless CI simulator while still verifying
+        // libmpv initialization, external subtitle queue survival across load(), and race-free stop().
+        engine.setInitiallyBackgrounded(true)
+        engine.queueInitialExternalSubtitles([candidate])
+        try await engine.load(url: sampleAudio, startPosition: 0, autoPlay: false)
+
+        // Allow mpv's sub-add command + track-list update to register cleanly.
+        let deadline = Date().addingTimeInterval(3.0)
+        while engine.subtitleTracks.isEmpty && Date() < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+
+        XCTAssertTrue(
+            engine.subtitleTracks.contains(where: { $0.isExternal }),
+            "Queued external sidecar subtitle must survive MPVPlayerEngine.load() and attach to mpv"
+        )
+        engine.stop()
+        XCTAssertEqual(engine.state, .idle)
+    }
+
+    func testAppCoordinatorIntentRoutingOpensPickerOrResumesRecent() {
+        let coordinator = AppCoordinator(settings: settings, persistence: persistence)
+
+        // With empty Recents, Continue Watching falls back cleanly to opening the video picker.
+        coordinator.handleIntentAction(.continueWatching)
+        XCTAssertTrue(coordinator.shouldPresentVideoPickerFromIntent)
+        coordinator.shouldPresentVideoPickerFromIntent = false
+
+        // Open Video intent sets picker flag cleanly.
+        coordinator.handleIntentAction(.openVideoPicker)
+        XCTAssertTrue(coordinator.shouldPresentVideoPickerFromIntent)
     }
 
     // MARK: - Synthetic Local Media Generators

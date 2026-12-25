@@ -56,17 +56,19 @@ public final class AudioSessionCoordinator {
     public init() {}
 
     public func activate(handlers: RemoteCommandHandlers) {
-        deactivate()
+        removeCommandsAndObserversOnly()
         self.handlers = handlers
 
-        let session = AVAudioSession.sharedInstance()
-        do {
-            try session.setCategory(.playback, mode: .moviePlayback, options: [.allowAirPlay])
-            try session.setActive(true)
-            isActive = true
-        } catch {
-            // Audio session activation failure is non-fatal on simulator; playback continues best-effort.
-            isActive = false
+        if !isActive {
+            let session = AVAudioSession.sharedInstance()
+            do {
+                try session.setCategory(.playback, mode: .moviePlayback, options: [.allowAirPlay])
+                try session.setActive(true)
+                isActive = true
+            } catch {
+                // Audio session activation failure is non-fatal on simulator; playback continues best-effort.
+                isActive = false
+            }
         }
 
         installRemoteCommands()
@@ -100,6 +102,17 @@ public final class AudioSessionCoordinator {
     }
 
     public func deactivate() {
+        removeCommandsAndObserversOnly()
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        handlers = nil
+
+        if isActive {
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            isActive = false
+        }
+    }
+
+    private func removeCommandsAndObserversOnly() {
         for (command, token) in commandTokens {
             command.removeTarget(token)
         }
@@ -109,14 +122,6 @@ public final class AudioSessionCoordinator {
             NotificationCenter.default.removeObserver(observer)
         }
         notificationObservers.removeAll()
-
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
-        handlers = nil
-
-        if isActive {
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-            isActive = false
-        }
     }
 
     private func installRemoteCommands() {

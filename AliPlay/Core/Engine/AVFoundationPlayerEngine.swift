@@ -56,6 +56,7 @@ public final class AVFoundationPlayerEngine: PlayerEngine {
     }
 
     private var currentItem: AVPlayerItem?
+    private var loadingAsset: AVURLAsset?
     private var audibleGroup: AVMediaSelectionGroup?
     private var legibleGroup: AVMediaSelectionGroup?
     private var audibleOptionsByID: [String: AVMediaSelectionOption] = [:]
@@ -63,6 +64,7 @@ public final class AVFoundationPlayerEngine: PlayerEngine {
     private var timeObserverToken: Any?
     private var kvoTokens: [NSKeyValueObservation] = []
     private var notificationObservers: [NSObjectProtocol] = []
+    private var activeReadinessWaiter: ItemReadinessWaiter?
     private var isStopped = false
 
     public init() {
@@ -83,6 +85,7 @@ public final class AVFoundationPlayerEngine: PlayerEngine {
         state = .loading
 
         let asset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
+        loadingAsset = asset
 
         let isPlayable: Bool
         let loadedDuration: CMTime
@@ -98,17 +101,23 @@ public final class AVFoundationPlayerEngine: PlayerEngine {
                 .availableMediaCharacteristicsWithMediaSelectionOptions,
                 .availableChapterLocales
             )
+        } catch is CancellationError {
+            throw CancellationError()
         } catch {
+            if isStopped || Task.isCancelled {
+                throw CancellationError()
+            }
             let reason = error.localizedDescription
             state = .failed(reason)
-            delegate?.playerEngine(self, didEncounterFallbackWorthyFailure: reason)
             throw MediaLoadError.corruptOrUnplayable(reason)
         }
+
+        try Task.checkCancellation()
+        guard !isStopped else { throw CancellationError() }
 
         guard isPlayable else {
             let reason = String(localized: "error.avFoundationUnsupported")
             state = .failed(reason)
-            delegate?.playerEngine(self, didEncounterFallbackWorthyFailure: reason)
             throw MediaLoadError.corruptOrUnplayable(reason)
         }
 
@@ -116,11 +125,12 @@ public final class AVFoundationPlayerEngine: PlayerEngine {
         duration = (seconds.isFinite && seconds > 0) ? seconds : 0
 
         await inspectMediaTracks(loadedTracks)
+        try Task.checkCancellation()
+        guard !isStopped else { throw CancellationError() }
 
         guard hasVideoTrack || hasAudioTrack else {
             let reason = String(localized: "error.noPlayableTracks")
             state = .failed(reason)
-            delegate?.playerEngine(self, didEncounterFallbackWorthyFailure: reason)
             throw MediaLoadError.corruptOrUnplayable(reason)
         }
 
@@ -130,16 +140,25 @@ public final class AVFoundationPlayerEngine: PlayerEngine {
 
         await loadSelectionGroups(asset: asset, item: item, characteristics: characteristics)
         await loadChapters(asset: asset, locales: chapterLocales)
+        try Task.checkCancellation()
+        guard !isStopped else { throw CancellationError() }
+
         applySubtitleStyling()
 
         player.replaceCurrentItem(with: item)
-        installObservers(for: item)
 
-        // Wait briefly for item status to become readyToPlay or failed so startup errors surface cleanly.
+        // Wait for item status to become readyToPlay or failed BEFORE installing mid-playback failure observers,
+        // ensuring startup errors are thrown cleanly once without spawning duplicate fallback tasks.
         try await waitForItemReadiness(item)
+        try Task.checkCancellation()
+        guard !isStopped else { throw CancellationError() }
+
+        installObservers(for: item)
 
         if startPosition > 0.5, duration == 0 || startPosition < duration - 2 {
             await seek(to: startPosition, accurate: true)
+            try Task.checkCancellation()
+            guard !isStopped else { throw CancellationError() }
         } else {
             currentTime = 0
         }
@@ -177,10 +196,14 @@ public final class AVFoundationPlayerEngine: PlayerEngine {
             clamped = max(0, time)
         }
 
+        // Reflect target timestamp eagerly so rapid cumulative skips & scrubbing never snap backward.
+        currentTime = clamped
+        delegate?.playerEngine(self, didUpdateTime: currentTime, duration: duration)
+
         let cmTime = CMTime(seconds: clamped, preferredTimescale: 600)
         let tolerance: CMTime = accurate ? .zero : CMTime(seconds: 0.35, preferredTimescale: 600)
         _ = await player.seek(to: cmTime, toleranceBefore: tolerance, toleranceAfter: tolerance)
-        currentTime = clamped
+        guard !isStopped else { return }
         delegate?.playerEngine(self, didUpdateTime: currentTime, duration: duration)
     }
 
@@ -219,7 +242,7 @@ public final class AVFoundationPlayerEngine: PlayerEngine {
 
     public func addExternalSubtitle(url: URL) throws {
         // AVPlayer cannot sideload raw external SRT/ASS files without remuxing/composition.
-        // Stage 3 switches seamlessly to MPVPlayerEngine when external subtitles are attached.
+        // PlaybackSessionController switches seamlessly to MPVPlayerEngine when external subtitles are attached.
         throw MediaLoadError.engineUnavailable(String(localized: "error.externalSubRequiresMPV"))
     }
 
@@ -277,21 +300,10 @@ public final class AVFoundationPlayerEngine: PlayerEngine {
                     .naturalSize, .preferredTransform, .formatDescriptions
                 ) {
                     let transformed = naturalSize.applying(transform)
-                    let width = abs(transformed.width)
-                    let height = abs(transformed.height)
-                    let maxDim = max(width, height)
-                    let minDim = min(width, height)
-                    if maxDim >= 3800 || minDim >= 2100 {
-                        verifiedResolution = "4K"
-                    } else if maxDim >= 2500 || minDim >= 1400 {
-                        verifiedResolution = "1440p"
-                    } else if maxDim >= 1880 || minDim >= 1040 {
-                        verifiedResolution = "1080p"
-                    } else if maxDim >= 1240 || minDim >= 700 {
-                        verifiedResolution = "720p"
-                    } else if minDim > 0 {
-                        verifiedResolution = "\(Int(minDim.rounded()))p"
-                    }
+                    verifiedResolution = MediaMetadataFormatter.resolutionLabel(
+                        width: abs(transformed.width),
+                        height: abs(transformed.height)
+                    )
 
                     if let firstDesc = descriptions.first {
                         let subType = CMFormatDescriptionGetMediaSubType(firstDesc)
@@ -306,7 +318,7 @@ public final class AVFoundationPlayerEngine: PlayerEngine {
                     let subType = CMFormatDescriptionGetMediaSubType(firstDesc)
                     let codec = Self.audioCodecName(for: subType)
                     let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(firstDesc)?.pointee
-                    let channels = asbd.map { Self.channelLayoutName(channels: Int($0.mChannelsPerFrame)) }
+                    let channels = asbd.flatMap { MediaMetadataFormatter.channelLayoutLabel(channels: Int($0.mChannelsPerFrame)) }
                     audioCodecByIndex[audioIndex] = (codec, channels)
                 }
                 audioIndex += 1
@@ -461,17 +473,15 @@ public final class AVFoundationPlayerEngine: PlayerEngine {
         if item.status == .failed {
             let msg = item.error?.localizedDescription ?? String(localized: "error.corruptFile")
             state = .failed(msg)
-            delegate?.playerEngine(self, didEncounterFallbackWorthyFailure: msg)
             throw MediaLoadError.corruptOrUnplayable(msg)
         }
 
+        defer { activeReadinessWaiter = nil }
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             let waiter = ItemReadinessWaiter(continuation: continuation) { [weak self] failureMessage in
                 self?.state = .failed(failureMessage)
-                if let self {
-                    self.delegate?.playerEngine(self, didEncounterFallbackWorthyFailure: failureMessage)
-                }
             }
+            self.activeReadinessWaiter = waiter
             waiter.observe(item: item)
         }
     }
@@ -492,12 +502,21 @@ private final class ItemReadinessWaiter {
     }
 
     func observe(item: AVPlayerItem) {
-        observation = item.observe(\.status, options: [.new, .initial]) { [self] observedItem, _ in
+        observation = item.observe(\.status, options: [.new, .initial]) { [weak self] observedItem, _ in
             let status = observedItem.status
             let errMessage = observedItem.error?.localizedDescription
-            Task { @MainActor in
-                self.handle(status: status, errorMessage: errMessage)
+            Task { @MainActor [weak self] in
+                self?.handle(status: status, errorMessage: errMessage)
             }
+        }
+    }
+
+    func cancel() {
+        observation?.invalidate()
+        observation = nil
+        if let cont = continuation {
+            continuation = nil
+            cont.resume(throwing: CancellationError())
         }
     }
 
@@ -613,6 +632,12 @@ extension AVFoundationPlayerEngine {
     }
 
     private func teardownObserversAndItem() {
+        activeReadinessWaiter?.cancel()
+        activeReadinessWaiter = nil
+
+        loadingAsset?.cancelLoading()
+        loadingAsset = nil
+
         if let token = timeObserverToken {
             player.removeTimeObserver(token)
             timeObserverToken = nil
@@ -632,18 +657,8 @@ extension AVFoundationPlayerEngine {
 
     // MARK: - Verified Codec & HDR Helpers
 
-    private static func fourCCString(_ code: FourCharCode) -> String {
-        let bytes: [UInt8] = [
-            UInt8((code >> 24) & 0xFF),
-            UInt8((code >> 16) & 0xFF),
-            UInt8((code >> 8) & 0xFF),
-            UInt8(code & 0xFF),
-        ]
-        return String(bytes: bytes, encoding: .ascii) ?? ""
-    }
-
     private static func detectVerifiedHDR(from desc: CMFormatDescription, subType: FourCharCode) -> VerifiedHDRFormat {
-        let fourCC = fourCCString(subType).lowercased()
+        let fourCC = MediaMetadataFormatter.fourCCString(subType).lowercased()
         if fourCC == "dvh1" || fourCC == "dvhe" || fourCC == "dva1" || fourCC == "dvav" {
             return .dolbyVision
         }
@@ -671,8 +686,8 @@ extension AVFoundationPlayerEngine {
         case kCMVideoCodecType_MPEG4Video: return "MPEG-4"
         case kCMVideoCodecType_JPEG: return "MJPEG"
         default:
-            let cc = fourCCString(subType).trimmingCharacters(in: .whitespaces)
-            return cc.isEmpty ? "Video" : cc.uppercased()
+            let cc = MediaMetadataFormatter.fourCCString(subType)
+            return cc.isEmpty ? String(localized: "media.genericVideo") : cc.uppercased()
         }
     }
 
@@ -687,18 +702,8 @@ extension AVFoundationPlayerEngine {
         case kAudioFormatLinearPCM: return "PCM"
         case kAudioFormatOpus: return "Opus"
         default:
-            let cc = fourCCString(subType).trimmingCharacters(in: .whitespaces)
-            return cc.isEmpty ? "Audio" : cc.uppercased()
-        }
-    }
-
-    private static func channelLayoutName(channels: Int) -> String {
-        switch channels {
-        case 1: "Mono"
-        case 2: "Stereo"
-        case 6: "5.1"
-        case 8: "7.1"
-        default: "\(channels)ch"
+            let cc = MediaMetadataFormatter.fourCCString(subType)
+            return cc.isEmpty ? String(localized: "media.genericAudio") : cc.uppercased()
         }
     }
 }

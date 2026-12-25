@@ -5,13 +5,13 @@ import SwiftUI
 /// and tabular timestamps maintain >= 7:1 contrast across black, pure white, bright, dark, and busy frames.
 struct PlayerHUDView: View {
     @Bindable var session: PlaybackSessionController
-    var lockGlassNamespace: Namespace.ID
     let onClose: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @State private var scrubPreviewTime: TimeInterval?
+    @State private var isLandscapeViewport = false
 
     private var isHighContrastMode: Bool {
         reduceTransparency || colorSchemeContrast == .increased
@@ -26,7 +26,7 @@ struct PlayerHUDView: View {
     }
 
     private var hudGlassTintOpacity: Double {
-        isHighContrastMode ? 0.55 : 0.34
+        isHighContrastMode ? 0.68 : 0.46
     }
 
     private var interactiveControlGlass: Glass {
@@ -69,6 +69,11 @@ struct PlayerHUDView: View {
             }
             .padding(.horizontal, AliPlayDesign.Spacing.standard)
             .padding(.vertical, AliPlayDesign.Spacing.medium)
+        }
+        .onGeometryChange(for: Bool.self) { proxy in
+            proxy.size.width > proxy.size.height
+        } action: { isLandscape in
+            isLandscapeViewport = isLandscape
         }
         .environment(\.colorScheme, .dark)
     }
@@ -161,6 +166,15 @@ struct PlayerHUDView: View {
                                 Label("player.menu.stepForward", systemImage: "forward.frame")
                             }
                         }
+                    }
+
+                    Section {
+                        Button {
+                            session.isInspectorSheetPresented = true
+                        } label: {
+                            Label("player.menu.info", systemImage: "info.circle")
+                        }
+                        .accessibilityIdentifier("player.menu.infoButton")
                     }
                 } label: {
                     Image(systemName: "ellipsis")
@@ -334,7 +348,10 @@ struct PlayerHUDView: View {
                                 .font(.subheadline.weight(.semibold))
                                 .monospacedDigit()
                                 .foregroundStyle(.white)
-                                .frame(minWidth: AliPlayDesign.TouchTarget.minimum, minHeight: 38)
+                                .frame(
+                                    minWidth: AliPlayDesign.TouchTarget.minimum,
+                                    minHeight: AliPlayDesign.TouchTarget.minimum
+                                )
                                 .contentShape(Rectangle())
                         }
                         .accessibilityLabel(Text("player.speed"))
@@ -347,7 +364,10 @@ struct PlayerHUDView: View {
                             Image(systemName: aspectSymbolName)
                                 .font(.body.weight(.medium))
                                 .foregroundStyle(.white)
-                                .frame(width: AliPlayDesign.TouchTarget.minimum, height: 38)
+                                .frame(
+                                    width: AliPlayDesign.TouchTarget.minimum,
+                                    height: AliPlayDesign.TouchTarget.minimum
+                                )
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -364,7 +384,10 @@ struct PlayerHUDView: View {
                                 Image(systemName: session.isPictureInPictureActive ? "pip.exit" : "pip.enter")
                                     .font(.body.weight(.medium))
                                     .foregroundStyle(.white)
-                                    .frame(width: AliPlayDesign.TouchTarget.minimum, height: 38)
+                                    .frame(
+                                        width: AliPlayDesign.TouchTarget.minimum,
+                                        height: AliPlayDesign.TouchTarget.minimum
+                                    )
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
@@ -376,7 +399,10 @@ struct PlayerHUDView: View {
 
                         if session.capabilities.supportsAirPlay {
                             AirPlayRoutePickerView()
-                                .frame(width: AliPlayDesign.TouchTarget.minimum, height: 38)
+                                .frame(
+                                    width: AliPlayDesign.TouchTarget.minimum,
+                                    height: AliPlayDesign.TouchTarget.minimum
+                                )
                                 .accessibilityLabel(Text("player.airplay"))
                                 .accessibilityIdentifier("player.airplayButton")
                         }
@@ -389,7 +415,10 @@ struct PlayerHUDView: View {
                             Image(systemName: "lock.open")
                                 .font(.body.weight(.medium))
                                 .foregroundStyle(.white)
-                                .frame(width: AliPlayDesign.TouchTarget.minimum, height: 38)
+                                .frame(
+                                    width: AliPlayDesign.TouchTarget.minimum,
+                                    height: AliPlayDesign.TouchTarget.minimum
+                                )
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -399,10 +428,13 @@ struct PlayerHUDView: View {
                         Button {
                             session.rotateOrientation()
                         } label: {
-                            Image(systemName: "rectangle.landscape.rotate")
+                            Image(systemName: isLandscapeViewport ? "rectangle.portrait.rotate" : "rectangle.landscape.rotate")
                                 .font(.body.weight(.medium))
                                 .foregroundStyle(.white)
-                                .frame(width: AliPlayDesign.TouchTarget.minimum, height: 38)
+                                .frame(
+                                    width: AliPlayDesign.TouchTarget.minimum,
+                                    height: AliPlayDesign.TouchTarget.minimum
+                                )
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -413,7 +445,6 @@ struct PlayerHUDView: View {
                 .padding(.horizontal, AliPlayDesign.Spacing.standard)
                 .padding(.vertical, AliPlayDesign.Spacing.medium)
                 .glassEffect(staticCapsuleGlass, in: .rect(cornerRadius: AliPlayDesign.Radius.hudCapsule, style: .continuous))
-                .glassEffectID("controlsLock", in: lockGlassNamespace)
             }
         }
     }
@@ -432,7 +463,6 @@ struct PlayerHUDView: View {
         if let res = session.verifiedResolution { badges.append(res) }
         if let hdr = session.verifiedHDR.badgeText { badges.append(hdr) }
         if let codec = session.videoCodecSummary { badges.append(codec) }
-        badges.append(session.engineKind.displayName)
         return badges.isEmpty ? nil : badges.joined(separator: " • ")
     }
 }

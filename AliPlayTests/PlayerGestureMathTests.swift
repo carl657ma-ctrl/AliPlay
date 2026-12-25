@@ -103,11 +103,21 @@ final class PlayerGestureMathTests: XCTestCase {
         XCTAssertEqual(clampedPan.width, 200, accuracy: 0.01)
         XCTAssertEqual(clampedPan.height, -100, accuracy: 0.01)
 
-        let mpvPan = PlayerGestureMath.normalizedMPVPan(
+        let mpvPanAt1x = PlayerGestureMath.normalizedMPVPan(
             offset: CGSize(width: 400, height: -300),
+            zoomScale: 1.0,
             viewportSize: CGSize(width: 400, height: 200)
         )
-        XCTAssertEqual(mpvPan.x, 0.5, accuracy: 0.001)
-        XCTAssertEqual(mpvPan.y, -0.5, accuracy: 0.001)
+        XCTAssertEqual(mpvPanAt1x.x, 0.5, accuracy: 0.001)
+        XCTAssertEqual(mpvPanAt1x.y, -0.5, accuracy: 0.001)
+
+        // At 2x zoom, a 200pt pan on a 400pt viewport equals 0.25 of the 800pt scaled frame (not 0.50).
+        let mpvPanAt2x = PlayerGestureMath.normalizedMPVPan(
+            offset: CGSize(width: 200, height: -100),
+            zoomScale: 2.0,
+            viewportSize: CGSize(width: 400, height: 200)
+        )
+        XCTAssertEqual(mpvPanAt2x.x, 0.25, accuracy: 0.001)
+        XCTAssertEqual(mpvPanAt2x.y, -0.25, accuracy: 0.001)
     }
 }

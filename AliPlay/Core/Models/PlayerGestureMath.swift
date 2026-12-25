@@ -108,11 +108,17 @@ public enum PlayerGestureMath: Sendable {
         )
     }
 
-    /// Converts pixel pan offset into libmpv's normalized `video-pan-x` / `video-pan-y` (`-0.5...0.5`).
-    public static func normalizedMPVPan(offset: CGSize, viewportSize: CGSize) -> (x: Double, y: Double) {
+    /// Converts pixel pan offset into libmpv's normalized `video-pan-x` / `video-pan-y` (`-0.5...0.5`),
+    /// accounting for libmpv expressing pan as a fraction of the scaled video dimensions.
+    public static func normalizedMPVPan(
+        offset: CGSize,
+        zoomScale: CGFloat = 1.0,
+        viewportSize: CGSize
+    ) -> (x: Double, y: Double) {
         guard viewportSize.width > 0, viewportSize.height > 0 else { return (0, 0) }
-        let nx = Double(offset.width / viewportSize.width)
-        let ny = Double(offset.height / viewportSize.height)
+        let effectiveScale = max(1.0, clampedZoomScale(zoomScale))
+        let nx = Double(offset.width / (viewportSize.width * effectiveScale))
+        let ny = Double(offset.height / (viewportSize.height * effectiveScale))
         return (
             x: min(0.5, max(-0.5, nx)),
             y: min(0.5, max(-0.5, ny))
