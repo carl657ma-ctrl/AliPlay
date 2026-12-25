@@ -1,982 +1,1910 @@
 {
-  "sourceLanguage" : "en",
-  "strings" : {
-    "about.privacyBody" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يعمل AliPlay محلياً بالكامل على جهازك. لا توجد حسابات أو إعلانات أو تتبع أو تحليلات أو خوادم خارجية. يتم تشغيل الفيديوهات في مكانها مباشرة دون نسخها."
+  "sourceLanguage": "en",
+  "strings": {
+    "about.privacyBody": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يعمل AliPlay محلياً بالكامل على جهازك. لا توجد حسابات أو إعلانات أو تتبع أو تحليلات أو خوادم خارجية. يتم تشغيل الفيديوهات في مكانها مباشرة دون نسخها."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AliPlay runs completely offline on your device. No accounts, ads, analytics, tracking, or remote servers. Videos play directly in place without copying."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AliPlay runs completely offline on your device. No accounts, ads, analytics, tracking, or remote servers. Videos play directly in place without copying."
           }
         }
       }
     },
-    "about.section.privacy" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الخصوصية"
+    "about.section.privacy": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الخصوصية"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Privacy"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy"
           }
         }
       }
     },
-    "about.tagline" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "مشغل فيديو محلي سريع وخفيف بجودة أصلية كاملة."
+    "about.tagline": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مشغل فيديو محلي سريع وخفيف بجودة أصلية كاملة."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fast, light local video playback at original quality."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fast, light local video playback at original quality."
           }
         }
       }
     },
-    "app.name" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AliPlay"
+    "app.name": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AliPlay"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AliPlay"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AliPlay"
           }
         }
       }
     },
-    "common.cancel" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "إلغاء"
+    "aspect.cropZoom": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قص وتكبير"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cancel"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crop / Zoom"
           }
         }
       }
     },
-    "common.done" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تم"
+    "aspect.fill": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ملء الشاشة"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Done"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fill"
           }
         }
       }
     },
-    "common.ok" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "حسناً"
+    "aspect.fit": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ملاءمة"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fit"
           }
         }
       }
     },
-    "defaultGuide.notice" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يتطلب نظام iOS اختيار المشغل الافتراضي يدوياً من تطبيق الملفات لكل صيغة فيديو."
+    "chapters.fallbackTitle %lld": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الفصل %lld"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iOS requires you to choose your default player manually in the Files app for each video format."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapter %lld"
           }
         }
       }
     },
-    "defaultGuide.quickLookTip" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "إذا كان الفيديو لا يزال يفتح في المعاينة السريعة، اضغط مطولاً على الملف واختر «فتح باستخدام» ثم أوقف خيار «المعاينة باستخدام النظرة السريعة»."
+    "common.cancel": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إلغاء"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "If Quick Look still opens the video, touch and hold it, choose Open With, and turn off \"Preview with Quick Look\"."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
           }
         }
       }
     },
-    "defaultGuide.repeatFormats" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "كرر هذه الخطوات لكل صيغة تستخدمها مثل MKV وMP4 وAVI وMOV وWebM وغيرها."
+    "common.done": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repeat these steps for MKV, MP4, AVI, MOV, WebM, and any other video format you use."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
           }
         }
       }
     },
-    "defaultGuide.section.steps" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الخطوات"
+    "common.ok": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حسناً"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Steps"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
           }
         }
       }
     },
-    "defaultGuide.section.tips" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ملاحظات مهمة"
+    "common.retry": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة المحاولة"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Helpful Tips"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry"
           }
         }
       }
     },
-    "defaultGuide.step1" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "افتح تطبيق الملفات (Files) واضغط مطولاً على ملف فيديو."
+    "defaultGuide.notice": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يتطلب نظام iOS اختيار المشغل الافتراضي يدوياً من تطبيق الملفات لكل صيغة فيديو."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open the Files app and touch and hold a video file."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS requires you to choose your default player manually in the Files app for each video format."
           }
         }
       }
     },
-    "defaultGuide.step2" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اختر «إحضار المعلومات» (Get Info)."
+    "defaultGuide.quickLookTip": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إذا كان الفيديو لا يزال يفتح في المعاينة السريعة، اضغط مطولاً على الملف واختر «فتح باستخدام» ثم أوقف خيار «المعاينة باستخدام النظرة السريعة»."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap Get Info."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If Quick Look still opens the video, touch and hold it, choose Open With, and turn off \"Preview with Quick Look\"."
           }
         }
       }
     },
-    "defaultGuide.step3" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اضغط على «الفتح دائماً باستخدام» (Always Open With)."
+    "defaultGuide.repeatFormats": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كرر هذه الخطوات لكل صيغة تستخدمها مثل MKV وMP4 وAVI وMOV وWebM وغيرها."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap Always Open With."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repeat these steps for MKV, MP4, AVI, MOV, WebM, and any other video format you use."
           }
         }
       }
     },
-    "defaultGuide.step4" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اختر AliPlay من القائمة."
+    "defaultGuide.section.steps": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الخطوات"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Select AliPlay from the list."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steps"
           }
         }
       }
     },
-    "defaultGuide.step5" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اختر «الفتح دائماً لملفات [الصيغة]» لتعيين AliPlay كمشغل افتراضي."
+    "defaultGuide.section.tips": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ملاحظات مهمة"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Confirm \"Always Open [format] Files\" to make AliPlay the default."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helpful Tips"
           }
         }
       }
     },
-    "error.title" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تعذّر فتح الملف"
+    "defaultGuide.step1": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح تطبيق الملفات (Files) واضغط مطولاً على ملف فيديو."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unable to Open File"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the Files app and touch and hold a video file."
           }
         }
       }
     },
-    "error.unsupportedFileFormat" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "نوع هذا الملف غير مدعوم حالياً في AliPlay."
+    "defaultGuide.step2": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختر «إحضار المعلومات» (Get Info)."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This file format is not supported by AliPlay."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap Get Info."
           }
         }
       }
     },
-    "home.defaultTip.action" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "عرض الخطوات"
+    "defaultGuide.step3": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اضغط على «الفتح دائماً باستخدام» (Always Open With)."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "See How"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap Always Open With."
           }
         }
       }
     },
-    "home.defaultTip.body" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "في تطبيق الملفات: اضغط مطولاً على أي فيديو ← إحضار المعلومات ← الفتح دائماً باستخدام ← AliPlay."
+    "defaultGuide.step4": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختر AliPlay من القائمة."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In Files, touch and hold a video, tap Get Info, then choose Always Open With → AliPlay."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select AliPlay from the list."
           }
         }
       }
     },
-    "home.defaultTip.dismiss" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "إخفاء النصيحة"
+    "defaultGuide.step5": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختر «الفتح دائماً لملفات [الصيغة]» لتعيين AliPlay كمشغل افتراضي."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dismiss tip"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm \"Always Open [format] Files\" to make AliPlay the default."
           }
         }
       }
     },
-    "home.defaultTip.title" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "عيّن AliPlay كمشغل افتراضي"
+    "error.avFoundationUnsupported": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يتطلب هذا الفيديو محرك التشغيل المتقدم."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set AliPlay as Default Player"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This video requires the advanced playback engine."
           }
         }
       }
     },
-    "home.empty.subtitle" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "افتح أي فيديو من جهازك أو من تطبيق الملفات مباشرة للتشغيل الفوري في مكانه دون نسخ أو فقدان للجودة."
+    "error.corruptFile": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يبدو أن هذا الملف تالف أو غير قابل للقراءة."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open a video from your device or directly from the Files app to play immediately in place at original quality."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file appears to be damaged or unreadable."
           }
         }
       }
     },
-    "home.empty.title" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "جاهز للتشغيل"
+    "error.emptyFile": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا الملف فارغ (0 بايت) ولا يمكن تشغيله."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ready to Watch"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file is empty (0 bytes) and cannot be played."
           }
         }
       }
     },
-    "home.openVideo" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "فتح فيديو"
+    "error.externalSubRequiresMPV": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سيتم تحميل الترجمات الخارجية عبر محرك libmpv."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open Video"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "External subtitles will be loaded with the libmpv engine."
           }
         }
       }
     },
-    "inspector.accessMode" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الوصول إلى الملف"
+    "error.fileNotFound": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر العثور على ملف الفيديو. ربما تم نقله أو حذفه."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "File Access"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The video file could not be found. It may have been moved or deleted."
           }
         }
       }
     },
-    "inspector.engine" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "المحرك المقترح"
+    "error.iCloudDownloadFailed %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر تنزيل هذا الملف من iCloud: %@"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Selected Engine"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not download this file from iCloud: %@"
           }
         }
       }
     },
-    "inspector.fileName" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الاسم"
+    "error.iCloudTimeout": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انتهت مهلة انتظار تنزيل الملف من iCloud Drive."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "File Name"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timed out waiting for iCloud Drive to finish downloading."
           }
         }
       }
     },
-    "inspector.format" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الصيغة"
+    "error.noPlayableTracks": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يتم العثور على مسارات صوت أو فيديو قابلة للتشغيل في هذا الملف."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Format"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No playable audio or video tracks were found in this file."
           }
         }
       }
     },
-    "inspector.inPlace" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "في مكانه (بدون نسخ)"
+    "error.permissionDenied": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يملك AliPlay إذناً لقراءة هذا الملف. حاول فتحه مجدداً من تطبيق الملفات."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In Place (No Copy)"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AliPlay does not have permission to read this file. Try opening it again from Files."
           }
         }
       }
     },
-    "inspector.inbox" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "صندوق الوارد"
+    "error.playbackFailed": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "توقف التشغيل بشكل غير متوقع."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App Inbox"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playback stopped unexpectedly."
           }
         }
       }
     },
-    "inspector.section.details" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تفاصيل الوسائط"
+    "error.recentFileMissing": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يعد بالإمكان الوصول إلى هذا الملف. ربما تم نقله أو إعادة تسميته أو حذفه."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Media Details"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file is no longer accessible. It may have been moved, renamed, or deleted."
           }
         }
       }
     },
-    "inspector.size" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الحجم"
+    "error.subtitleNeedsVideo": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح فيديو أولاً، ثم أضف ملف الترجمة من داخل المشغل."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Size"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open a video first, then attach a subtitle file from the player."
           }
         }
       }
     },
-    "inspector.title" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "معلومات الملف"
+    "error.title": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر فتح الملف"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opened File"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to Open File"
           }
         }
       }
     },
-    "licenses.aliplay.summary" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تطبيق مشغل فيديو محلي أصلي لنظام iOS مبني بـ Swift وSwiftUI."
+    "error.unsupportedFileFormat": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نوع هذا الملف غير مدعوم حالياً في AliPlay."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Native iOS local video player built with Swift and SwiftUI."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file format is not supported by AliPlay."
           }
         }
       }
     },
-    "licenses.ffmpeg.summary" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "مكتبات فك ترميز الحاويات والصوت والفيديو (إصدار LGPL من FFmpeg)."
+    "home.context.markUnwatched": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحديد كغير مشاهد"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Container demuxing and audio/video decoding libraries (LGPL FFmpeg build)."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark as Unwatched"
           }
         }
       }
     },
-    "licenses.headerNote" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يعتمد AliPlay على أطر عمل Apple الأصلية ومكتبات مفتوحة المصدر مرخصة بموجب LGPL وMIT وBSD وApache-2.0."
+    "home.context.markWatched": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحديد كمشاهد"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AliPlay uses native Apple frameworks alongside open-source media components under LGPL, MIT, BSD, and Apache-2.0 licenses."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark as Watched"
           }
         }
       }
     },
-    "licenses.libmpv.summary" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "محرك تشغيل الفيديو والترجمة لملفات MKV وAVI وWebM وDTS وASS."
+    "home.context.play": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تشغيل"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cross-format video and subtitle playback core for MKV, AVI, WebM, DTS, and ASS."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play"
           }
         }
       }
     },
-    "licenses.mpvkit.summary" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "حزمة Swift Package الرسمية لتغليف libmpv وFFmpeg (إصدار LGPL)."
+    "home.context.remove": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إزالة من الأخيرة"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Official Swift Package distribution of libmpv and FFmpeg (LGPL variant)."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from Recents"
           }
         }
       }
     },
-    "licenses.rendering.summary" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تصيير الفيديو عبر Metal/Vulkan ومعالجة ألوان HDR وفك ترميز AV1."
+    "home.defaultTip.action": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عرض الخطوات"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GPU video rendering via Metal/MoltenVK, HDR tone mapping, and AV1 decoding."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See How"
           }
         }
       }
     },
-    "licenses.subtitles.summary" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تشكيل النصوص العربية من اليمين إلى اليسار وتصيير ترجمات ASS/SSA وSRT."
+    "home.defaultTip.body": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في تطبيق الملفات: اضغط مطولاً على أي فيديو ← إحضار المعلومات ← الفتح دائماً باستخدام ← AliPlay."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Right-to-left Arabic text shaping, character encoding detection, and styled ASS/SSA subtitle rendering."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Files, touch and hold a video, tap Get Info, then choose Always Open With → AliPlay."
           }
         }
       }
     },
-    "settings.about" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "حول AliPlay"
+    "home.defaultTip.dismiss": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إخفاء النصيحة"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "About AliPlay"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismiss tip"
           }
         }
       }
     },
-    "settings.autoplayNext" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تشغيل الفيديو التالي تلقائياً"
+    "home.defaultTip.title": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عيّن AliPlay كمشغل افتراضي"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Autoplay Next Video"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set AliPlay as Default Player"
           }
         }
       }
     },
-    "settings.backgroundAudio" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تشغيل الصوت في الخلفية"
+    "home.empty.subtitle": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح أي فيديو من جهازك أو من تطبيق الملفات مباشرة للتشغيل الفوري في مكانه دون نسخ أو فقدان للجودة."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Background Audio"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open a video from your device or directly from the Files app to play immediately in place at original quality."
           }
         }
       }
     },
-    "settings.clearConfirm.action" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "مسح السجل والذاكرة المؤقتة"
+    "home.empty.title": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جاهز للتشغيل"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear History & Cache"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready to Watch"
           }
         }
       }
     },
-    "settings.clearConfirm.message" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "سيؤدي هذا إلى إزالة قائمة المشاهدة الأخيرة ومواضع الاستئناف والصور المصغرة المؤقتة فقط، دون حذف أي ملفات فيديو من جهازك."
+    "home.openVideo": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح فيديو"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This removes recent history, resume positions, and cached thumbnails. Your video files will not be deleted."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Video"
           }
         }
       }
     },
-    "settings.clearConfirm.title" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "مسح السجل والصور المصغرة؟"
+    "home.section.continueWatching": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متابعة المشاهدة"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear History and Thumbnail Cache?"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue Watching"
           }
         }
       }
     },
-    "settings.clearHistory" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "مسح السجل وذاكرة الصور المصغرة"
+    "inspector.accessMode": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الوصول إلى الملف"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear History and Thumbnail Cache"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File Access"
           }
         }
       }
     },
-    "settings.clearSuccess.message" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تم مسح السجل وذاكرة الصور المصغرة بنجاح."
+    "inspector.engine": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المحرك المقترح"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recent history and thumbnail cache have been cleared."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selected Engine"
           }
         }
       }
     },
-    "settings.clearSuccess.title" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تم المسح"
+    "inspector.fileName": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الاسم"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cleared"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File Name"
           }
         }
       }
     },
-    "settings.defaultSpeed" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "سرعة التشغيل الافتراضية"
+    "inspector.format": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصيغة"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Default Playback Speed"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Format"
           }
         }
       }
     },
-    "settings.licenses" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "التراخيص"
+    "inspector.inPlace": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في مكانه (بدون نسخ)"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Licenses"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Place (No Copy)"
           }
         }
       }
     },
-    "settings.resumePlayback" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "استئناف التشغيل"
+    "inspector.inbox": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صندوق الوارد"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resume Playback"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Inbox"
           }
         }
       }
     },
-    "settings.section.playback" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "التشغيل"
+    "inspector.section.details": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تفاصيل الوسائط"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Playback"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Media Details"
           }
         }
       }
     },
-    "settings.setAsDefault" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تعيين كمشغل افتراضي"
+    "inspector.size": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الحجم"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set as Default Player"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size"
           }
         }
       }
     },
-    "settings.subtitleSize" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "حجم الترجمة"
+    "inspector.title": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "معلومات الملف"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subtitle Size"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opened File"
           }
         }
       }
     },
-    "settings.title" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الإعدادات"
+    "licenses.aliplay.summary": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تطبيق مشغل فيديو محلي أصلي لنظام iOS مبني بـ Swift وSwiftUI."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Settings"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Native iOS local video player built with Swift and SwiftUI."
           }
         }
       }
     },
-    "subtitle.size.large" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "كبير"
+    "licenses.ffmpeg.summary": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مكتبات فك ترميز الحاويات والصوت والفيديو (إصدار LGPL من FFmpeg)."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Large"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Container demuxing and audio/video decoding libraries (LGPL FFmpeg build)."
           }
         }
       }
     },
-    "subtitle.size.medium" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "متوسط"
+    "licenses.headerNote": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يعتمد AliPlay على أطر عمل Apple الأصلية ومكتبات مفتوحة المصدر مرخصة بموجب LGPL وMIT وBSD وApache-2.0."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Medium"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AliPlay uses native Apple frameworks alongside open-source media components under LGPL, MIT, BSD, and Apache-2.0 licenses."
           }
         }
       }
     },
-    "subtitle.size.small" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "صغير"
+    "licenses.libmpv.summary": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محرك تشغيل الفيديو والترجمة لملفات MKV وAVI وWebM وDTS وASS."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Small"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cross-format video and subtitle playback core for MKV, AVI, WebM, DTS, and ASS."
+          }
+        }
+      }
+    },
+    "licenses.mpvkit.summary": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حزمة Swift Package الرسمية لتغليف libmpv وFFmpeg (إصدار LGPL)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Official Swift Package distribution of libmpv and FFmpeg (LGPL variant)."
+          }
+        }
+      }
+    },
+    "licenses.rendering.summary": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تصيير الفيديو عبر Metal/Vulkan ومعالجة ألوان HDR وفك ترميز AV1."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPU video rendering via Metal/MoltenVK, HDR tone mapping, and AV1 decoding."
+          }
+        }
+      }
+    },
+    "licenses.subtitles.summary": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تشكيل النصوص العربية من اليمين إلى اليسار وتصيير ترجمات ASS/SSA وSRT."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right-to-left Arabic text shaping, character encoding detection, and styled ASS/SSA subtitle rendering."
+          }
+        }
+      }
+    },
+    "loop.all": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تكرار الكل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop All"
+          }
+        }
+      }
+    },
+    "loop.off": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بدون تكرار"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop Off"
+          }
+        }
+      }
+    },
+    "loop.one": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تكرار الفيديو الحالي"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop One"
+          }
+        }
+      }
+    },
+    "player.airplay": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "البث عبر AirPlay"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirPlay"
+          }
+        }
+      }
+    },
+    "player.aspect": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نسبة العرض"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aspect Ratio"
+          }
+        }
+      }
+    },
+    "player.audioOnly": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صوت فقط"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio Only"
+          }
+        }
+      }
+    },
+    "player.close": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إغلاق"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        }
+      }
+    },
+    "player.downloadingICloud": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ التنزيل من iCloud…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading from iCloud…"
+          }
+        }
+      }
+    },
+    "player.error.title": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خطأ في التشغيل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playback Error"
+          }
+        }
+      }
+    },
+    "player.menu.loop": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التكرار"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop"
+          }
+        }
+      }
+    },
+    "player.menu.more": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خيارات إضافية"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More Options"
+          }
+        }
+      }
+    },
+    "player.menu.startOver": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "البدء من جديد"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Over"
+          }
+        }
+      }
+    },
+    "player.menu.stepBackward": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإطار السابق"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous Frame"
+          }
+        }
+      }
+    },
+    "player.menu.stepForward": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإطار التالي"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next Frame"
+          }
+        }
+      }
+    },
+    "player.pause": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إيقاف مؤقت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        }
+      }
+    },
+    "player.pip": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صورة داخل صورة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Picture in Picture"
+          }
+        }
+      }
+    },
+    "player.play": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تشغيل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play"
+          }
+        }
+      }
+    },
+    "player.scrubber.label": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "موضع التشغيل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playback Position"
+          }
+        }
+      }
+    },
+    "player.skipBackward10": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رجوع 10 ثوانٍ"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip Back 10 Seconds"
+          }
+        }
+      }
+    },
+    "player.skipForward10": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تقديم 10 ثوانٍ"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip Forward 10 Seconds"
+          }
+        }
+      }
+    },
+    "player.speed": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سرعة التشغيل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playback Speed"
+          }
+        }
+      }
+    },
+    "settings.about": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حول AliPlay"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About AliPlay"
+          }
+        }
+      }
+    },
+    "settings.autoplayNext": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تشغيل الفيديو التالي تلقائياً"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoplay Next Video"
+          }
+        }
+      }
+    },
+    "settings.backgroundAudio": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تشغيل الصوت في الخلفية"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Background Audio"
+          }
+        }
+      }
+    },
+    "settings.clearConfirm.action": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسح السجل والذاكرة المؤقتة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear History & Cache"
+          }
+        }
+      }
+    },
+    "settings.clearConfirm.message": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سيؤدي هذا إلى إزالة قائمة المشاهدة الأخيرة ومواضع الاستئناف والصور المصغرة المؤقتة فقط، دون حذف أي ملفات فيديو من جهازك."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This removes recent history, resume positions, and cached thumbnails. Your video files will not be deleted."
+          }
+        }
+      }
+    },
+    "settings.clearConfirm.title": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسح السجل والصور المصغرة؟"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear History and Thumbnail Cache?"
+          }
+        }
+      }
+    },
+    "settings.clearHistory": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسح السجل وذاكرة الصور المصغرة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear History and Thumbnail Cache"
+          }
+        }
+      }
+    },
+    "settings.clearSuccess.message": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم مسح السجل وذاكرة الصور المصغرة بنجاح."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recent history and thumbnail cache have been cleared."
+          }
+        }
+      }
+    },
+    "settings.clearSuccess.title": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم المسح"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleared"
+          }
+        }
+      }
+    },
+    "settings.defaultSpeed": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سرعة التشغيل الافتراضية"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default Playback Speed"
+          }
+        }
+      }
+    },
+    "settings.licenses": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التراخيص"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licenses"
+          }
+        }
+      }
+    },
+    "settings.resumePlayback": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استئناف التشغيل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume Playback"
+          }
+        }
+      }
+    },
+    "settings.section.playback": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التشغيل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playback"
+          }
+        }
+      }
+    },
+    "settings.setAsDefault": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعيين كمشغل افتراضي"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set as Default Player"
+          }
+        }
+      }
+    },
+    "settings.subtitleSize": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حجم الترجمة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subtitle Size"
+          }
+        }
+      }
+    },
+    "settings.title": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإعدادات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        }
+      }
+    },
+    "subtitle.size.large": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كبير"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Large"
+          }
+        }
+      }
+    },
+    "subtitle.size.medium": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متوسط"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medium"
+          }
+        }
+      }
+    },
+    "subtitle.size.small": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صغير"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Small"
+          }
+        }
+      }
+    },
+    "tracks.audioNumber %lld": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المسار الصوتي %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio Track %lld"
+          }
+        }
+      }
+    },
+    "tracks.defaultAudio": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصوت الافتراضي"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default Audio"
+          }
+        }
+      }
+    },
+    "tracks.externalBadge": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خارجية"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "External"
+          }
+        }
+      }
+    },
+    "tracks.forcedBadge": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إجبارية"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forced"
+          }
+        }
+      }
+    },
+    "tracks.noAudioTracks": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد مسارات صوتية"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No audio tracks available"
+          }
+        }
+      }
+    },
+    "tracks.noChapters": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد فصول في هذا الفيديو"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No chapters in this video"
+          }
+        }
+      }
+    },
+    "tracks.section.audio": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصوت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio"
+          }
+        }
+      }
+    },
+    "tracks.section.chapters": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الفصول"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapters"
+          }
+        }
+      }
+    },
+    "tracks.section.speed": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "السرعة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speed"
+          }
+        }
+      }
+    },
+    "tracks.section.subtitles": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الترجمة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subtitles"
+          }
+        }
+      }
+    },
+    "tracks.sheetTitle": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصوت والترجمة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio & Subtitles"
+          }
+        }
+      }
+    },
+    "tracks.subtitleBackground": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خلفية الترجمة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subtitle Background"
+          }
+        }
+      }
+    },
+    "tracks.subtitleDelay": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تأخير الترجمة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subtitle Delay"
+          }
+        }
+      }
+    },
+    "tracks.subtitleNumber %lld": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الترجمة %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subtitle %lld"
+          }
+        }
+      }
+    },
+    "tracks.subtitlesOff": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إيقاف"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
           }
         }
       }
     }
   },
-  "version" : "1.0"
+  "version": "1.0"
 }

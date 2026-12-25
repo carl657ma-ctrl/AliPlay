@@ -17,7 +17,11 @@ struct HomeView: View {
                             .transition(.opacity)
                     }
 
-                    emptyLibraryState
+                    if coordinator.persistence.records.isEmpty {
+                        emptyLibraryState
+                    } else {
+                        populatedRecentsPreview
+                    }
                 }
                 .padding(.horizontal, AliPlayDesign.Spacing.standard)
                 .padding(.vertical, AliPlayDesign.Spacing.large)
@@ -44,7 +48,7 @@ struct HomeView: View {
                 switch result {
                 case let .success(urls):
                     if let first = urls.first {
-                        coordinator.handleIncomingURL(first)
+                        coordinator.openVideoURL(first)
                     }
                 case let .failure(error):
                     coordinator.lastErrorMessage = error.localizedDescription
@@ -63,13 +67,6 @@ struct HomeView: View {
                                 }
                             }
                         }
-                }
-            }
-            .sheet(item: $coordinator.activeInspection, onDismiss: {
-                coordinator.dismissInspection()
-            }) { inspection in
-                FileInspectionSheet(inspection: inspection) {
-                    coordinator.dismissInspection()
                 }
             }
             .alert(
@@ -166,62 +163,114 @@ struct HomeView: View {
                     .frame(maxWidth: 420)
             }
 
-            GlassEffectContainer(spacing: AliPlayDesign.GlassSpacing.toolbar) {
-                Button {
-                    isPresentingFileImporter = true
-                } label: {
-                    Label("home.openVideo", systemImage: "film.stack")
-                        .font(.headline)
-                        .padding(.horizontal, AliPlayDesign.Spacing.large)
-                        .padding(.vertical, AliPlayDesign.Spacing.medium)
-                }
-                .buttonStyle(.glassProminent)
-                .accessibilityIdentifier("home.openVideoButton")
-            }
-            .padding(.top, AliPlayDesign.Spacing.small)
+            openVideoButton
+                .padding(.top, AliPlayDesign.Spacing.small)
 
             Spacer(minLength: AliPlayDesign.Spacing.section)
         }
         .frame(maxWidth: .infinity)
     }
-}
 
-private struct FileInspectionSheet: View {
-    let inspection: OpenedMediaInspection
-    let onDismiss: () -> Void
+    private var populatedRecentsPreview: some View {
+        VStack(alignment: .leading, spacing: AliPlayDesign.Spacing.standard) {
+            HStack {
+                Text("home.section.continueWatching")
+                    .font(.title3.weight(.semibold))
+                Spacer()
+                openVideoButton
+            }
 
-    var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    LabeledContent(String(localized: "inspector.fileName"), value: inspection.fileName)
-                    LabeledContent(String(localized: "inspector.format"), value: "\(inspection.fileExtension) • \(inspection.contentTypeDescription)")
-                    if let bytes = inspection.fileSizeBytes {
-                        LabeledContent(
-                            String(localized: "inspector.size"),
-                            value: ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+            LazyVStack(spacing: AliPlayDesign.Spacing.medium) {
+                ForEach(coordinator.persistence.records) { record in
+                    Button {
+                        coordinator.openRecord(record)
+                    } label: {
+                        HStack(spacing: AliPlayDesign.Spacing.medium) {
+                            ZStack {
+                                RoundedRectangle(cornerRadius: AliPlayDesign.Radius.badge, style: .continuous)
+                                    .fill(Color(.tertiarySystemFill))
+                                Image(systemName: "play.fill")
+                                    .font(.headline)
+                                    .foregroundStyle(Color.accentColor)
+                            }
+                            .frame(width: 64, height: 36)
+
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(record.displayTitle)
+                                    .font(.headline)
+                                    .foregroundStyle(.primary)
+                                    .lineLimit(1)
+
+                                HStack(spacing: AliPlayDesign.Spacing.small) {
+                                    if record.duration > 0 {
+                                        Text(PlaybackTimeFormatter.format(record.duration))
+                                            .font(.caption)
+                                            .monospacedDigit()
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    if let res = record.verifiedResolution {
+                                        Text(res)
+                                            .font(.caption2.weight(.semibold))
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    if let hdr = record.verifiedHDR.badgeText {
+                                        Text(hdr)
+                                            .font(.caption2.weight(.semibold))
+                                            .foregroundStyle(Color.accentColor)
+                                    }
+                                }
+
+                                if record.progressFraction > 0 && !record.isWatched {
+                                    ProgressView(value: record.progressFraction)
+                                        .tint(Color.accentColor)
+                                }
+                            }
+                            Spacer()
+                        }
+                        .padding(AliPlayDesign.Spacing.medium)
+                        .background(
+                            RoundedRectangle(cornerRadius: AliPlayDesign.Radius.card, style: .continuous)
+                                .fill(Color(.secondarySystemBackground))
                         )
                     }
-                    LabeledContent(
-                        String(localized: "inspector.accessMode"),
-                        value: inspection.openedInPlace
-                            ? String(localized: "inspector.inPlace")
-                            : String(localized: "inspector.inbox")
-                    )
-                    LabeledContent(String(localized: "inspector.engine"), value: inspection.preferredEngine.displayName)
-                } header: {
-                    Text("inspector.section.details")
-                }
-            }
-            .listStyle(.insetGrouped)
-            .navigationTitle(Text("inspector.title"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: "common.done"), action: onDismiss)
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        Button {
+                            coordinator.openRecord(record)
+                        } label: {
+                            Label("home.context.play", systemImage: "play.fill")
+                        }
+                        Button {
+                            coordinator.persistence.setWatched(!record.isWatched, for: record.id)
+                        } label: {
+                            Label(
+                                record.isWatched ? "home.context.markUnwatched" : "home.context.markWatched",
+                                systemImage: record.isWatched ? "eye.slash" : "checkmark.circle"
+                            )
+                        }
+                        Button(role: .destructive) {
+                            coordinator.persistence.removeRecord(id: record.id)
+                        } label: {
+                            Label("home.context.remove", systemImage: "trash")
+                        }
+                    }
                 }
             }
         }
-        .presentationDetents([.medium])
+    }
+
+    private var openVideoButton: some View {
+        GlassEffectContainer(spacing: AliPlayDesign.GlassSpacing.toolbar) {
+            Button {
+                isPresentingFileImporter = true
+            } label: {
+                Label("home.openVideo", systemImage: "film.stack")
+                    .font(.headline)
+                    .padding(.horizontal, AliPlayDesign.Spacing.standard)
+                    .padding(.vertical, AliPlayDesign.Spacing.small)
+            }
+            .buttonStyle(.glassProminent)
+            .accessibilityIdentifier("home.openVideoButton")
+        }
     }
 }
