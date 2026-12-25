@@ -65,8 +65,10 @@ assert_eq("UIFileSharingEnabled", True)
 
 print(f"  CFBundleShortVersionString: {info.get('CFBundleShortVersionString')}")
 print(f"  CFBundleVersion: {info.get('CFBundleVersion')}")
-print(f"  CFBundleIconName: {info.get('CFBundleIconName')}")
-if not info.get("CFBundleIconName"):
+primary_icon = info.get("CFBundleIcons", {}).get("CFBundlePrimaryIcon", {})
+icon_name = info.get("CFBundleIconName") or primary_icon.get("CFBundleIconName")
+print(f"  CFBundleIconName: {icon_name}")
+if not icon_name:
     raise SystemExit("ERROR: CFBundleIconName missing from compiled Info.plist")
 
 bg = info.get("UIBackgroundModes", [])

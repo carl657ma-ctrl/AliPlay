@@ -39,7 +39,17 @@ jobs:
       - name: Install XcodeGen
         run: |
           set -euo pipefail
-          brew install xcodegen
+          XCODEGEN_VERSION="2.49.1"
+          curl -fsSL "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip" -o /tmp/xcodegen.zip
+          rm -rf /tmp/xcodegen-pkg
+          unzip -q /tmp/xcodegen.zip -d /tmp/xcodegen-pkg
+          if /tmp/xcodegen-pkg/xcodegen/bin/xcodegen --version >/dev/null 2>&1; then
+            sudo mkdir -p /usr/local/bin /usr/local/share/xcodegen
+            sudo cp /tmp/xcodegen-pkg/xcodegen/bin/xcodegen /usr/local/bin/xcodegen
+            sudo cp -R /tmp/xcodegen-pkg/xcodegen/share/xcodegen/* /usr/local/share/xcodegen/
+          else
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          fi
           xcodegen --version
 
       - name: Generate Xcode Project

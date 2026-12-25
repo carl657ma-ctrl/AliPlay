@@ -33,8 +33,6 @@ targets:
       - path: AliPlay
         excludes:
           - Resources/Info.plist
-    info:
-      path: AliPlay/Resources/Info.plist
     settings:
       base:
         PRODUCT_NAME: AliPlay
