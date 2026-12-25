@@ -1,0 +1,48 @@
+name: Preflight Lint
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+jobs:
+  lint-assets:
+    name: Validate Plists, JSON, SVGs & Scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate Shell Scripts, Plists, JSON & SVGs
+        run: |
+          set -euo pipefail
+          bash -n Scripts/verify-icon.sh
+          bash -n Scripts/verify-ipa.sh
+          python3 - <<'PY'
+          import json, plistlib, xml.etree.ElementTree as ET, glob
+
+          for path in [
+              "AliPlay/Resources/AppIcon.icon/icon.json",
+              "AliPlay/Resources/Localizable.xcstrings",
+              "AliPlay/Resources/Assets.xcassets/Contents.json",
+              "AliPlay/Resources/Assets.xcassets/AccentColor.colorset/Contents.json",
+          ]:
+              with open(path, "r", encoding="utf-8") as f:
+                  json.load(f)
+              print(f"JSON OK: {path}")
+
+          for path in [
+              "AliPlay/Resources/Info.plist",
+              "AliPlay/Resources/PrivacyInfo.xcprivacy",
+          ]:
+              with open(path, "rb") as f:
+                  plistlib.load(f)
+              print(f"PLIST OK: {path}")
+
+          for path in glob.glob("**/*.svg", recursive=True):
+              tree = ET.parse(path)
+              for elem in tree.getroot().iter():
+                  assert "stroke" not in elem.attrib, f"Stroke found in {path}"
+              print(f"SVG OK: {path}")
+          PY
