@@ -21,16 +21,17 @@ public final class AliPlayMetalLayer: CAMetalLayer, @unchecked Sendable {
             if Thread.isMainThread {
                 super.wantsExtendedDynamicRangeContent = newValue
             } else {
-                let target = self
-                DispatchQueue.main.sync {
-                    target.applyExtendedDynamicRangeOnMain(newValue)
-                }
+                performSelector(
+                    onMainThread: #selector(applyExtendedDynamicRangeNumber(_:)),
+                    with: NSNumber(value: newValue),
+                    waitUntilDone: true
+                )
             }
         }
     }
 
-    private func applyExtendedDynamicRangeOnMain(_ enabled: Bool) {
-        super.wantsExtendedDynamicRangeContent = enabled
+    @objc private func applyExtendedDynamicRangeNumber(_ enabled: NSNumber) {
+        super.wantsExtendedDynamicRangeContent = enabled.boolValue
     }
 }
 
