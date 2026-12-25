@@ -21,11 +21,16 @@ public final class AliPlayMetalLayer: CAMetalLayer, @unchecked Sendable {
             if Thread.isMainThread {
                 super.wantsExtendedDynamicRangeContent = newValue
             } else {
+                nonisolated(unsafe) let target = self
                 DispatchQueue.main.sync {
-                    super.wantsExtendedDynamicRangeContent = newValue
+                    target.applyExtendedDynamicRangeOnMain(newValue)
                 }
             }
         }
+    }
+
+    private func applyExtendedDynamicRangeOnMain(_ enabled: Bool) {
+        super.wantsExtendedDynamicRangeContent = enabled
     }
 }
 
@@ -449,8 +454,17 @@ public final class MPVPlayerEngine: PlayerEngine {
                         }
                     }
 
+                    let capturedDouble = doubleVal
+                    let capturedBool = boolVal
+                    let capturedInt = intVal
+
                     Task { @MainActor [weak self] in
-                        self?.handlePropertyChange(name: name, doubleVal: doubleVal, boolVal: boolVal, intVal: intVal)
+                        self?.handlePropertyChange(
+                            name: name,
+                            doubleVal: capturedDouble,
+                            boolVal: capturedBool,
+                            intVal: capturedInt
+                        )
                     }
                 }
             case MPV_EVENT_SHUTDOWN:
