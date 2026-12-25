@@ -317,10 +317,16 @@ final class AliPlayUITests: XCTestCase {
     // MARK: - Helpers
 
     private func ensurePlayerHUDVisible(in app: XCUIApplication) {
-        if !app.buttons["player.playPauseButton"].waitForExistence(timeout: 25) {
+        // HUD auto-hides after 3s and simulator launches can be slow: retry the
+        // centre tap a few times instead of failing on one missed window.
+        for _ in 0..<4 {
+            if app.buttons["player.playPauseButton"].waitForExistence(timeout: 15) {
+                return
+            }
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-            XCTAssertTrue(app.buttons["player.playPauseButton"].waitForExistence(timeout: 12))
         }
+        captureScreenshot("99_hud_not_visible")
+        XCTAssertTrue(app.buttons["player.playPauseButton"].waitForExistence(timeout: 10))
     }
 
     private func launchApp(arguments: [String]) -> XCUIApplication {
