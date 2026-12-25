@@ -291,14 +291,23 @@ final class AliPlayUITests: XCTestCase {
         app.buttons["player.closeButton"].tap()
 
         XCTAssertTrue(app.buttons["home.openVideoButton"].waitForExistence(timeout: 12))
-        for buttonID in ["home.openVideoButton", "home.openFolderButton", "home.openVideoButton"] {
+        for (index, buttonID) in ["home.openVideoButton", "home.openFolderButton", "home.openVideoButton"].enumerated() {
             app.buttons[buttonID].tap()
-            let cancelButton = app.buttons["Cancel"].firstMatch
-            XCTAssertTrue(
-                cancelButton.waitForExistence(timeout: 10),
-                "File picker did not appear after tapping \(buttonID)"
-            )
-            cancelButton.tap()
+            // The document picker is a remote Files UI: detect it by any of its
+            // stable landmarks rather than one exact Cancel label.
+            let cancelButton = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Cancel")).firstMatch
+            let pickerLandmark = app.staticTexts.matching(
+                NSPredicate(format: "label IN %@", ["Recents", "Browse", "Locations", "On My iPhone"])
+            ).firstMatch
+            let pickerAppeared = cancelButton.waitForExistence(timeout: 10)
+                || pickerLandmark.waitForExistence(timeout: 5)
+            captureScreenshot("22_picker_presentation_\(index)")
+            XCTAssertTrue(pickerAppeared, "File picker did not appear after tapping \(buttonID)")
+            if cancelButton.exists {
+                cancelButton.tap()
+            } else {
+                app.swipeDown(velocity: .fast)
+            }
             XCTAssertTrue(app.buttons["home.openVideoButton"].waitForExistence(timeout: 10))
         }
         captureScreenshot("22_home_after_player_picker_repeat")
