@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Front AliPlay hero mark: optical lens spine + sculpted rounded play prism centered symmetrically at y=512 -->
+  <path fill="#F8FBFF" d="M 369 356 C 383.912 356 396 368.088 396 383 V 641 C 396 655.912 383.912 668 369 668 C 354.088 668 342 655.912 342 641 V 383 C 342 368.088 354.088 356 369 356 Z"/>
+  <path fill="#F8FBFF" d="M 434 391.6 C 434 363.4 464.5 345.7 489.0 359.8 L 697.8 480.2 C 722.3 494.3 722.3 529.7 697.8 543.8 L 489.0 664.2 C 464.5 678.3 434 660.6 434 632.4 Z"/>
+</svg>

@@ -1,0 +1,140 @@
+name: Build & Verify iOS IPA
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build Release IPA & Run Tests
+    runs-on: xcode-27
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Select Newest Stable Xcode & Print Toolchain Versions
+        run: |
+          set -euo pipefail
+          echo "Available Xcode installations:"
+          ls -d /Applications/Xcode*.app || true
+
+          # Pick highest stable Xcode (exclude beta / Release_Candidate)
+          STABLE_XCODE=$(ls -d /Applications/Xcode_*.app 2>/dev/null \
+            | grep -viE 'beta|rc|release_candidate' \
+            | sort -V \
+            | tail -n 1 || true)
+
+          if [[ -n "$STABLE_XCODE" && -d "$STABLE_XCODE" ]]; then
+            echo "Selecting newest stable Xcode: $STABLE_XCODE"
+            sudo xcode-select -s "$STABLE_XCODE/Contents/Developer"
+          fi
+
+          xcodebuild -version
+          swift --version
+          xcodebuild -showsdks | grep -E "iphoneos|iphonesimulator" || true
+
+      - name: Install XcodeGen
+        run: |
+          set -euo pipefail
+          brew install xcodegen
+          xcodegen --version
+
+      - name: Generate Xcode Project
+        run: |
+          set -euo pipefail
+          xcodegen generate --spec project.yml
+          # Verify AppIcon.icon is referenced as a single package, not flattened into icon.json
+          grep -q "AppIcon.icon" AliPlay.xcodeproj/project.pbxproj
+          if grep -q "icon.json in Resources" AliPlay.xcodeproj/project.pbxproj; then
+            echo "ERROR: XcodeGen flattened AppIcon.icon into individual files!" >&2
+            exit 1
+          fi
+
+      - name: Validate Layered Liquid Glass App Icon
+        run: |
+          set -euo pipefail
+          chmod +x Scripts/verify-icon.sh Scripts/verify-ipa.sh
+          ./Scripts/verify-icon.sh AliPlay/Resources/AppIcon.icon
+
+      - name: Resolve Pinned Swift Packages
+        run: |
+          set -euo pipefail
+          xcodebuild -resolvePackageDependencies \
+            -project AliPlay.xcodeproj \
+            -scheme AliPlay \
+            -clonedSourcePackagesDirPath "$PWD/.spm-cache"
+
+      - name: Build Unsigned Release iOS App (arm64, iphoneos)
+        run: |
+          set -euo pipefail
+          xcodebuild build \
+            -project AliPlay.xcodeproj \
+            -scheme AliPlay \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -clonedSourcePackagesDirPath "$PWD/.spm-cache" \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            SYMROOT="$PWD/build"
+
+      - name: Package & Verify Unsigned IPA
+        run: |
+          set -euo pipefail
+          rm -rf build/Payload build/AliPlay-unsigned.ipa
+          mkdir -p build/Payload
+          cp -R build/Release-iphoneos/AliPlay.app build/Payload/AliPlay.app
+          (cd build && zip -qry AliPlay-unsigned.ipa Payload)
+          ./Scripts/verify-ipa.sh build/AliPlay-unsigned.ipa
+
+      - name: Run Unit Tests on iOS Simulator
+        run: |
+          set -euo pipefail
+          SIM_ID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)
+          candidates = []
+          for runtime, devices in data.get("devices", {}).items():
+              if "iOS" not in runtime:
+                  continue
+              for d in devices:
+                  if d.get("isAvailable") and "iPhone" in d.get("name", ""):
+                      candidates.append((runtime, d["name"], d["udid"]))
+          candidates.sort(key=lambda x: (x[0], x[1]), reverse=True)
+          if not candidates:
+              raise SystemExit("No available iPhone simulator found")
+          print(candidates[0][2])
+          ')
+          echo "Selected Simulator UDID: $SIM_ID"
+          xcrun simctl boot "$SIM_ID" || true
+          xcodebuild test \
+            -project AliPlay.xcodeproj \
+            -scheme AliPlay \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,id=$SIM_ID" \
+            -clonedSourcePackagesDirPath "$PWD/.spm-cache" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Upload Unsigned IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AliPlay-unsigned-ipa
+          path: build/AliPlay-unsigned.ipa
+          retention-days: 30
+          if-no-files-found: error

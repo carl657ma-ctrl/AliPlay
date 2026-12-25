@@ -1,0 +1,104 @@
+{
+  "color-space-for-untagged-svg-colors": "display-p3",
+  "fill": {
+    "automatic-gradient": "display-p3:0.06,0.13,0.28,1.0"
+  },
+  "fill-specializations": [
+    {
+      "appearance": "dark",
+      "value": {
+        "automatic-gradient": "display-p3:0.04,0.05,0.09,1.0"
+      }
+    },
+    {
+      "appearance": "tinted",
+      "value": "system-dark"
+    }
+  ],
+  "groups": [
+    {
+      "id": "aperture-ring",
+      "name": "Aperture Ring",
+      "lighting": "individual",
+      "specular": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.45
+      },
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.35
+      },
+      "layers": [
+        {
+          "id": "aperture-ring-layer",
+          "name": "Aperture Ring",
+          "image-name": "ApertureRing.svg",
+          "glass": true,
+          "hidden": false,
+          "opacity": 1.0,
+          "position": {
+            "scale": 1.0,
+            "translation-in-points": [0.0, 0.0]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prism-plate",
+      "name": "Prism Plate",
+      "lighting": "individual",
+      "specular": true,
+      "blur-material": 0.35,
+      "translucency": {
+        "enabled": true,
+        "value": 0.55
+      },
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.45
+      },
+      "layers": [
+        {
+          "id": "prism-plate-layer",
+          "name": "Prism Plate",
+          "image-name": "PrismPlate.svg",
+          "glass": true,
+          "hidden": false,
+          "opacity": 1.0,
+          "position": {
+            "scale": 1.0,
+            "translation-in-points": [0.0, 0.0]
+          }
+        }
+      ]
+    },
+    {
+      "id": "play-monogram",
+      "name": "Play Monogram",
+      "lighting": "individual",
+      "specular": true,
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "layers": [
+        {
+          "id": "play-monogram-layer",
+          "name": "Play Monogram",
+          "image-name": "PlayMonogram.svg",
+          "glass": true,
+          "hidden": false,
+          "opacity": 1.0,
+          "position": {
+            "scale": 1.0,
+            "translation-in-points": [0.0, 0.0]
+          }
+        }
+      ]
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}

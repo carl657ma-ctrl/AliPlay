@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Outer cinema aperture annulus built as a filled evenodd contour (zero strokes for Icon Composer compatibility) -->
+  <path fill="#38BDF8" fill-rule="evenodd" d="M 512 128 A 384 384 0 1 1 511.99 128 Z M 512 192 A 320 320 0 1 0 512.01 192 Z"/>
+</svg>
