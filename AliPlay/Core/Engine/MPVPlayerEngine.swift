@@ -21,7 +21,7 @@ public final class AliPlayMetalLayer: CAMetalLayer, @unchecked Sendable {
             if Thread.isMainThread {
                 super.wantsExtendedDynamicRangeContent = newValue
             } else {
-                nonisolated(unsafe) let target = self
+                let target = self
                 DispatchQueue.main.sync {
                     target.applyExtendedDynamicRangeOnMain(newValue)
                 }
