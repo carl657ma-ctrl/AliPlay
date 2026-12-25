@@ -12,7 +12,7 @@ concurrency:
 jobs:
   build-and-test:
     name: Build Release IPA & Run Tests
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 45
 
     steps:

@@ -8,7 +8,7 @@ This document is the permanent technical source of truth for **AliPlay**. Follow
 - **Primary Target Device**: iPhone 13 (6.1" OLED, 60 Hz, A15 Bionic, 4 GB RAM, HDR10/Dolby Vision display)
 - **Secondary Target Device**: iPad (universal `TARGETED_DEVICE_FAMILY: "1,2"`)
 - **Minimum OS**: iOS 26.0 (`IPHONEOS_DEPLOYMENT_TARGET: 26.0`)
-- **Build SDK**: Newest stable iOS SDK available on the GitHub Actions macOS runner (currently Xcode 27.2 / `iphoneos27.2` on `xcode-27`, falling back cleanly to latest stable non-RC Xcode on runner)
+- **Build SDK**: Newest stable iOS SDK available on the GitHub Actions standard macOS runner (`macos-26` — Xcode 26.6 / `iphoneos26.5`, dynamically selecting highest stable non-RC Xcode on runner)
 - **Language & Frameworks**: Native Swift 6 (`SWIFT_STRICT_CONCURRENCY: complete`) + SwiftUI + UIKit interop only where needed for video rendering, Picture in Picture, volume/brightness, and Files document picking.
 
 ## Non-Negotiable Constraints
@@ -170,7 +170,7 @@ Every control promised in the specification is tracked here and verified before 
 | Settings | About AliPlay link (version, privacy, licenses) | Stage 1 | Planned |
 
 ## Architecture Decisions Log
-- **ADR-001 (Runner & SDK)**: Use GitHub Actions `xcode-27` runner selecting the newest stable non-RC Xcode (`Xcode_27.2.app` / iOS 27.2 SDK) while targeting `IPHONEOS_DEPLOYMENT_TARGET: 26.0`. Falls back dynamically to the highest stable Xcode on the runner if paths shift.
+- **ADR-001 (Runner & SDK)**: Use GitHub Actions standard `macos-26` arm64 runner (`xcode-27` remained queued indefinitely on standard tier), selecting the newest stable non-RC Xcode (`Xcode_26.6.app` / iOS 26.5 SDK) while targeting `IPHONEOS_DEPLOYMENT_TARGET: 26.0`. Falls back dynamically to the highest stable Xcode on the runner if paths shift.
 - **ADR-002 (MPVKit Pin)**: Pin official `https://github.com/mpvkit/MPVKit.git` LGPL product (`MPVKit`, NOT `MPVKit-GPL`) at exact release `1.1.1` (commit `a92e5605ec66108cb9d11ec8e5d9165feba0b255`) with `Package.resolved` committed.
 - **ADR-003 (App Icon)**: Use native iOS 26 layered `.icon` package (`AliPlay/Resources/AppIcon.icon`) compiled by `actool`, with original layered SVG sources preserved in `Design/AppIcon/`.
 - **ADR-004 (Document Handler Rank)**: Register all video and subtitle types with `CFBundleTypeRole: Viewer` and `LSHandlerRank: Alternate`, using Apple's system UTIs where they exist (`public.mpeg-4`, `com.apple.m4v-video`, `com.apple.quicktime-movie`, `public.avi`, `public.mpeg`, `public.3gpp`, `public.mpeg-2-transport-stream`, `public.iso-image`) and distinct `UTImportedTypeDeclarations` for containers and subtitle formats lacking standard iOS mappings (`mkv`, `webm`, `m2ts`, `mts`, `wmv`, `flv`, `rmvb`, `ogv`, `divx`, `vob`, `mxf`, `wtv`, `srt`, `ass`, `ssa`, `vtt`, `sub`, `sup`, `idx`).
