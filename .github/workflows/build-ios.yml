@@ -8,7 +8,7 @@ on:
 jobs:
   build-and-test:
     name: Build Release IPA & Run Tests
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 45
 
     steps:
