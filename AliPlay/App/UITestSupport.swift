@@ -70,7 +70,7 @@ enum UITestSupport {
 
     /// Generates tiny real H.264 MP4 fixtures and optional Recents records asynchronously on test launch.
     static func bootstrapIfNeeded(coordinator: AppCoordinator) async {
-        guard isUITestMode else { return }
+        guard isUITestMode, shouldSeedPopulated || autoOpenVariant != nil else { return }
 
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("AliPlay-UITestFixtures", isDirectory: true)
@@ -215,9 +215,14 @@ enum UITestSupport {
         frameCount: Int,
         fps: Int32
     ) async throws {
-        try? FileManager.default.removeItem(at: url)
+        // Write to a sibling temp file and atomically move into place only after finishWriting succeeds
+        // so terminating the app early can never leave a truncated, corrupt MP4 at the cached path.
+        let tmpURL = url.deletingLastPathComponent()
+            .appendingPathComponent(".\(UUID().uuidString).mp4")
+        try? FileManager.default.removeItem(at: tmpURL)
+        defer { try? FileManager.default.removeItem(at: tmpURL) }
 
-        let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
+        let writer = try AVAssetWriter(outputURL: tmpURL, fileType: .mp4)
         let settings: [String: Any] = [
             AVVideoCodecKey: AVVideoCodecType.h264,
             AVVideoWidthKey: width,
@@ -279,6 +284,10 @@ enum UITestSupport {
             writer.finishWriting {
                 continuation.resume()
             }
+        }
+        guard writer.status == .completed else { return }
+        if !FileManager.default.fileExists(atPath: url.path) {
+            try? FileManager.default.moveItem(at: tmpURL, to: url)
         }
     }
 

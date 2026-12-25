@@ -263,11 +263,15 @@ struct HomeView: View {
 
     private var defaultPlayerTipCard: some View {
         VStack(alignment: .leading, spacing: AliPlayDesign.Spacing.medium) {
-            HStack(alignment: .top, spacing: AliPlayDesign.Spacing.medium) {
-                Image(systemName: "folder.badge.gearshape")
-                    .font(.title3)
-                    .foregroundStyle(Color.accentColor)
-                    .accessibilityHidden(true)
+            if dynamicTypeSize.isAccessibilitySize {
+                HStack {
+                    Image(systemName: "folder.badge.gearshape")
+                        .font(.title3)
+                        .foregroundStyle(Color.accentColor)
+                        .accessibilityHidden(true)
+                    Spacer()
+                    dismissDefaultTipButton
+                }
 
                 VStack(alignment: .leading, spacing: AliPlayDesign.Spacing.xSmall) {
                     Text("home.defaultTip.title")
@@ -279,23 +283,28 @@ struct HomeView: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+            } else {
+                HStack(alignment: .top, spacing: AliPlayDesign.Spacing.medium) {
+                    Image(systemName: "folder.badge.gearshape")
+                        .font(.title3)
+                        .foregroundStyle(Color.accentColor)
+                        .accessibilityHidden(true)
 
-                Spacer(minLength: AliPlayDesign.Spacing.small)
+                    VStack(alignment: .leading, spacing: AliPlayDesign.Spacing.xSmall) {
+                        Text("home.defaultTip.title")
+                            .font(.headline)
+                            .foregroundStyle(.primary)
 
-                Button {
-                    withAnimation(AliPlayDesign.standardAnimation(reduceMotion: reduceMotion)) {
-                        settings.dismissDefaultPlayerTip()
+                        Text("home.defaultTip.body")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(width: AliPlayDesign.TouchTarget.minimum, height: AliPlayDesign.TouchTarget.minimum)
-                        .contentShape(Rectangle())
+
+                    Spacer(minLength: AliPlayDesign.Spacing.small)
+
+                    dismissDefaultTipButton
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("home.defaultTip.dismiss"))
-                .accessibilityIdentifier("home.dismissDefaultTipButton")
             }
 
             Button {
@@ -312,6 +321,23 @@ struct HomeView: View {
             RoundedRectangle(cornerRadius: AliPlayDesign.Radius.banner, style: .continuous)
                 .fill(Color(.secondarySystemBackground))
         )
+    }
+
+    private var dismissDefaultTipButton: some View {
+        Button {
+            withAnimation(AliPlayDesign.standardAnimation(reduceMotion: reduceMotion)) {
+                settings.dismissDefaultPlayerTip()
+            }
+        } label: {
+            Image(systemName: "xmark")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: AliPlayDesign.TouchTarget.minimum, height: AliPlayDesign.TouchTarget.minimum)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("home.defaultTip.dismiss"))
+        .accessibilityIdentifier("home.dismissDefaultTipButton")
     }
 
     private var emptyLibraryState: some View {

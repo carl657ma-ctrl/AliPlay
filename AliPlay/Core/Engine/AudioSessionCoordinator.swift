@@ -124,25 +124,32 @@ public final class AudioSessionCoordinator {
         notificationObservers.removeAll()
     }
 
+    private nonisolated static func registerTarget(
+        on command: MPRemoteCommand,
+        handler: @escaping @Sendable (MPRemoteCommandEvent) -> MPRemoteCommandHandlerStatus
+    ) -> Any {
+        command.addTarget(handler: handler)
+    }
+
     private func installRemoteCommands() {
         let center = MPRemoteCommandCenter.shared()
 
         center.playCommand.isEnabled = true
-        let playToken = center.playCommand.addTarget { [weak self] _ in
+        let playToken = Self.registerTarget(on: center.playCommand) { [weak self] _ in
             Task { @MainActor in self?.handlers?.onPlay() }
             return .success
         }
         commandTokens.append((center.playCommand, playToken))
 
         center.pauseCommand.isEnabled = true
-        let pauseToken = center.pauseCommand.addTarget { [weak self] _ in
+        let pauseToken = Self.registerTarget(on: center.pauseCommand) { [weak self] _ in
             Task { @MainActor in self?.handlers?.onPause() }
             return .success
         }
         commandTokens.append((center.pauseCommand, pauseToken))
 
         center.togglePlayPauseCommand.isEnabled = true
-        let toggleToken = center.togglePlayPauseCommand.addTarget { [weak self] _ in
+        let toggleToken = Self.registerTarget(on: center.togglePlayPauseCommand) { [weak self] _ in
             Task { @MainActor in self?.handlers?.onTogglePlayPause() }
             return .success
         }
@@ -150,7 +157,7 @@ public final class AudioSessionCoordinator {
 
         center.skipBackwardCommand.isEnabled = true
         center.skipBackwardCommand.preferredIntervals = [10]
-        let backToken = center.skipBackwardCommand.addTarget { [weak self] event in
+        let backToken = Self.registerTarget(on: center.skipBackwardCommand) { [weak self] event in
             let interval = (event as? MPSkipIntervalCommandEvent)?.interval ?? 10
             Task { @MainActor in self?.handlers?.onSkipBackward(interval) }
             return .success
@@ -159,7 +166,7 @@ public final class AudioSessionCoordinator {
 
         center.skipForwardCommand.isEnabled = true
         center.skipForwardCommand.preferredIntervals = [10]
-        let forwardToken = center.skipForwardCommand.addTarget { [weak self] event in
+        let forwardToken = Self.registerTarget(on: center.skipForwardCommand) { [weak self] event in
             let interval = (event as? MPSkipIntervalCommandEvent)?.interval ?? 10
             Task { @MainActor in self?.handlers?.onSkipForward(interval) }
             return .success
@@ -167,7 +174,7 @@ public final class AudioSessionCoordinator {
         commandTokens.append((center.skipForwardCommand, forwardToken))
 
         center.changePlaybackPositionCommand.isEnabled = true
-        let seekToken = center.changePlaybackPositionCommand.addTarget { [weak self] event in
+        let seekToken = Self.registerTarget(on: center.changePlaybackPositionCommand) { [weak self] event in
             guard let positionEvent = event as? MPChangePlaybackPositionCommandEvent else {
                 return .commandFailed
             }
@@ -180,14 +187,14 @@ public final class AudioSessionCoordinator {
         let hasPrev = handlers?.onPreviousTrack != nil
         let hasNext = handlers?.onNextTrack != nil
         center.previousTrackCommand.isEnabled = hasPrev
-        let prevToken = center.previousTrackCommand.addTarget { [weak self] _ in
+        let prevToken = Self.registerTarget(on: center.previousTrackCommand) { [weak self] _ in
             Task { @MainActor in self?.handlers?.onPreviousTrack?() }
             return .success
         }
         commandTokens.append((center.previousTrackCommand, prevToken))
 
         center.nextTrackCommand.isEnabled = hasNext
-        let nextToken = center.nextTrackCommand.addTarget { [weak self] _ in
+        let nextToken = Self.registerTarget(on: center.nextTrackCommand) { [weak self] _ in
             Task { @MainActor in self?.handlers?.onNextTrack?() }
             return .success
         }

@@ -1,7 +1,15 @@
+import Darwin
 import Foundation
 import Libmpv
 import QuartzCore
 import UIKit
+
+/// Top-level C wakeup trampoline guaranteed nonisolated in Swift 6 (never inherits @MainActor executor checks).
+private func mpvWakeupTrampoline(_ ctx: UnsafeMutableRawPointer?) {
+    guard let ctx else { return }
+    let bridgeObj = Unmanaged<MPVWakeupBridge>.fromOpaque(ctx).takeUnretainedValue()
+    bridgeObj.signal()
+}
 
 /// Custom `CAMetalLayer` protecting against MoltenVK's `1x1` drawableSize reset glitch
 /// and dispatching EDR activation safely on the main thread (from official MPVKit iOS demo).
@@ -180,16 +188,7 @@ public final class MPVPlayerEngine: PlayerEngine {
     deinit {
         let (handleToDestroy, rawBridgePtr) = handleBox.takeAll()
         if let handle = handleToDestroy {
-            mpv_set_wakeup_callback(handle.pointer, nil, nil)
-            let retainedLayer = metalLayer
-            mpvQueue.async {
-                withExtendedLifetime(retainedLayer) {
-                    mpv_terminate_destroy(handle.pointer)
-                }
-                if let rawBridgePtr {
-                    Unmanaged<MPVWakeupBridge>.fromOpaque(rawBridgePtr.pointer).release()
-                }
-            }
+            destroyHandleAsync(handle: handle, rawBridgePtr: rawBridgePtr, scratchDir: nil)
         } else if let rawBridgePtr {
             Unmanaged<MPVWakeupBridge>.fromOpaque(rawBridgePtr.pointer).release()
         }
@@ -240,8 +239,11 @@ public final class MPVPlayerEngine: PlayerEngine {
         }
         let tempURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("aliplay-thumb-\(UUID().uuidString).jpg")
+        return await captureThumbnailOnQueue(handle: handle, tempURL: tempURL)
+    }
 
-        return await withCheckedContinuation { continuation in
+    private nonisolated func captureThumbnailOnQueue(handle: SendableMPVHandle, tempURL: URL) async -> Data? {
+        await withCheckedContinuation { continuation in
             mpvQueue.async {
                 let args = ["screenshot-to-file", tempURL.path, "video"]
                 var cArgs: [UnsafePointer<CChar>?] = args.map { UnsafePointer<CChar>(strdup($0)) }
@@ -381,19 +383,7 @@ public final class MPVPlayerEngine: PlayerEngine {
         let scratchDirToRemove = subtitleScratchDir
 
         if let handle = handleToDestroy {
-            mpv_set_wakeup_callback(handle.pointer, nil, nil)
-            // Keep metalLayer alive until mpv_terminate_destroy finishes on the serial mpvQueue,
-            // avoiding any main-thread blocking deadlock with MoltenVK.
-            let retainedLayer = metalLayer
-            mpvQueue.async {
-                withExtendedLifetime(retainedLayer) {
-                    mpv_terminate_destroy(handle.pointer)
-                }
-                if let rawBridgePtr {
-                    Unmanaged<MPVWakeupBridge>.fromOpaque(rawBridgePtr.pointer).release()
-                }
-                try? FileManager.default.removeItem(at: scratchDirToRemove)
-            }
+            destroyHandleAsync(handle: handle, rawBridgePtr: rawBridgePtr, scratchDir: scratchDirToRemove)
         } else {
             if let rawBridgePtr {
                 Unmanaged<MPVWakeupBridge>.fromOpaque(rawBridgePtr.pointer).release()
@@ -417,15 +407,40 @@ public final class MPVPlayerEngine: PlayerEngine {
         state = .idle
     }
 
+    /// Destroys a libmpv handle asynchronously on `mpvQueue` without capturing `self` or inheriting
+    /// `@MainActor` isolation, keeping `metalLayer` alive until MoltenVK finishes tearing down.
+    private nonisolated func destroyHandleAsync(
+        handle: SendableMPVHandle,
+        rawBridgePtr: SendableRawPointer?,
+        scratchDir: URL?
+    ) {
+        mpv_set_wakeup_callback(handle.pointer, nil, nil)
+        let retainedLayer = metalLayer
+        mpvQueue.async {
+            withExtendedLifetime(retainedLayer) {
+                mpv_terminate_destroy(handle.pointer)
+            }
+            if let rawBridgePtr {
+                Unmanaged<MPVWakeupBridge>.fromOpaque(rawBridgePtr.pointer).release()
+            }
+            if let scratchDir {
+                try? FileManager.default.removeItem(at: scratchDir)
+            }
+        }
+    }
+
     // MARK: - libmpv Initialization
 
     private func initializeMPVHandle() throws {
+        // libmpv requires C numeric locale so decimal parsing works reliably under Arabic and European locales.
+        setlocale(LC_NUMERIC, "C")
+
         guard let handle = mpv_create() else {
             throw MediaLoadError.engineUnavailable(String(localized: "error.mpvInitFailed"))
         }
 
         // Bind CAMetalLayer pointer via wid option (MPVKit MoltenVK patch).
-        var layerPtr = Int64(Int(bitPattern: Unmanaged.passUnretained(metalLayer).toOpaque()))
+        var layerPtr = Int64(bitPattern: UInt64(UInt(bitPattern: Unmanaged.passUnretained(metalLayer).toOpaque())))
         mpv_set_option(handle, "wid", MPV_FORMAT_INT64, &layerPtr)
 
         mpv_set_option_string(handle, "vo", "gpu-next")
@@ -445,6 +460,9 @@ public final class MPVPlayerEngine: PlayerEngine {
         mpv_set_option_string(handle, "video-rotate", "auto")
         mpv_set_option_string(handle, "keep-open", "yes")
         mpv_set_option_string(handle, "audio-pitch-correction", "yes")
+        // Prevent mpv's ao_audiounit from setting AVAudioSessionCategoryOptionMixWithOthers,
+        // which otherwise disables iOS Lock-Screen Now Playing and Remote Commands (MPVKit #71).
+        mpv_set_option_string(handle, "audio-exclusive", "yes")
 
         // Subtitle configuration: UTF-8 first with Windows-1256 Arabic fallback, full ASS/SSA styling + RTL HarfBuzz/FriBidi.
         mpv_set_option_string(handle, "sub-auto", "no")
@@ -488,23 +506,28 @@ public final class MPVPlayerEngine: PlayerEngine {
         mpv_observe_property(handle, 0, "video-params/gamma", MPV_FORMAT_STRING)
         mpv_observe_property(handle, 0, "video-params/colormatrix", MPV_FORMAT_STRING)
 
-        let bridge = MPVWakeupBridge { [weak self] in
-            self?.scheduleEventDrain()
-        }
+        let bridge = makeWakeupBridge()
         wakeupBridge = bridge
         let rawPtr = Unmanaged.passRetained(bridge).toOpaque()
-        handleBox.set(
-            handle: SendableMPVHandle(pointer: handle),
-            wakeupBridgePtr: SendableRawPointer(pointer: rawPtr)
-        )
-
-        mpv_set_wakeup_callback(handle, { ctx in
-            guard let ctx else { return }
-            let bridgeObj = Unmanaged<MPVWakeupBridge>.fromOpaque(ctx).takeUnretainedValue()
-            bridgeObj.signal()
-        }, rawPtr)
+        let sendableHandle = SendableMPVHandle(pointer: handle)
+        let sendableRawPtr = SendableRawPointer(pointer: rawPtr)
+        handleBox.set(handle: sendableHandle, wakeupBridgePtr: sendableRawPtr)
+        installWakeupCallback(handle: sendableHandle, rawPtr: sendableRawPtr)
 
         applyAspectMode()
+    }
+
+    private nonisolated func makeWakeupBridge() -> MPVWakeupBridge {
+        MPVWakeupBridge { [weak self] in
+            self?.scheduleEventDrain()
+        }
+    }
+
+    private nonisolated func installWakeupCallback(
+        handle: SendableMPVHandle,
+        rawPtr: SendableRawPointer
+    ) {
+        mpv_set_wakeup_callback(handle.pointer, mpvWakeupTrampoline, rawPtr.pointer)
     }
 
     // MARK: - Event Pump
@@ -588,6 +611,7 @@ public final class MPVPlayerEngine: PlayerEngine {
         // Attach any auto-discovered sidecar subtitles cleanly (UTF-8 / Windows-1256 normalized).
         let sidecars = pendingExternalSubtitles
         pendingExternalSubtitles = []
+        var attachedSidecarCount = 0
         for (index, candidate) in sidecars.enumerated() {
             if let preparedURL = try? SubtitleDiscovery.prepareReadableSubtitleURL(
                 from: candidate.url,
@@ -599,6 +623,7 @@ public final class MPVPlayerEngine: PlayerEngine {
                     args.append(lang)
                 }
                 sendCommand("sub-add", args: args)
+                attachedSidecarCount += 1
             }
         }
 
@@ -611,6 +636,13 @@ public final class MPVPlayerEngine: PlayerEngine {
 
         refreshVerifiedVideoMetadata(notifyDelegateIfChanged: false)
         refreshTracksAndChapters()
+
+        if attachedSidecarCount > 0 {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(150))
+                self?.refreshTracksAndChapters()
+            }
+        }
 
         if let cont = loadContinuation {
             loadContinuation = nil
@@ -862,7 +894,7 @@ public final class MPVPlayerEngine: PlayerEngine {
         setStringProperty("sub-back-color", subtitleBackgroundEnabled ? "#AA000000" : "#00000000")
     }
 
-    private func sendCommand(_ command: String, args: [String]) {
+    private nonisolated func sendCommand(_ command: String, args: [String]) {
         guard let handle = handleBox.currentHandle else { return }
         let fullArgs = [command] + args
         mpvQueue.async {
@@ -877,14 +909,14 @@ public final class MPVPlayerEngine: PlayerEngine {
         }
     }
 
-    private func setStringProperty(_ name: String, _ value: String) {
+    private nonisolated func setStringProperty(_ name: String, _ value: String) {
         guard let handle = handleBox.currentHandle else { return }
         mpvQueue.async {
             _ = mpv_set_property_string(handle.pointer, name, value)
         }
     }
 
-    private func setDoubleProperty(_ name: String, _ value: Double) {
+    private nonisolated func setDoubleProperty(_ name: String, _ value: Double) {
         guard let handle = handleBox.currentHandle else { return }
         mpvQueue.async {
             var mutableValue = value
@@ -892,7 +924,7 @@ public final class MPVPlayerEngine: PlayerEngine {
         }
     }
 
-    private func setFlagProperty(_ name: String, _ value: Bool) {
+    private nonisolated func setFlagProperty(_ name: String, _ value: Bool) {
         guard let handle = handleBox.currentHandle else { return }
         mpvQueue.async {
             var flag: Int32 = value ? 1 : 0

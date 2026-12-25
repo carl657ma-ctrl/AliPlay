@@ -201,6 +201,15 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
 
+      - name: Print Crash Diagnostics (on failure)
+        if: failure()
+        run: |
+          echo "=== Recent AliPlay Crash Reports ==="
+          find "$HOME/Library/Logs/DiagnosticReports" -maxdepth 2 \( -name "*AliPlay*.ips" -o -name "*AliPlay*.crash" \) -print 2>/dev/null | head -n 3 | while read -r f; do
+            echo "--- $f ---"
+            head -n 120 "$f"
+          done || true
+
       - name: Export iPhone UI Screenshots
         if: always()
         run: |
