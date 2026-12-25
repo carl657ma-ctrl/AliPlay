@@ -26,7 +26,7 @@ struct PlayerHUDView: View {
     }
 
     private var hudGlassTintOpacity: Double {
-        isHighContrastMode ? 0.68 : 0.46
+        isHighContrastMode ? 0.55 : 0.28
     }
 
     private var interactiveControlGlass: Glass {

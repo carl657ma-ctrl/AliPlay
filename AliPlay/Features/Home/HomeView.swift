@@ -9,8 +9,15 @@ struct HomeView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    @State private var isPresentingVideoImporter = false
-    @State private var isPresentingFolderImporter = false
+    /// One importer only: two .fileImporter modifiers on the same view conflict in
+    /// SwiftUI presentation, which left Open Video unresponsive after the first video.
+    private enum ImporterMode {
+        case video
+        case folder
+    }
+
+    @State private var importerMode: ImporterMode = .video
+    @State private var isPresentingImporter = false
     @State private var searchText = ""
     @State private var sortOrder: RecentsSortOrder = .recent
     @State private var layoutMode: RecentsLayoutMode = .grid
@@ -54,7 +61,7 @@ struct HomeView: View {
                         )
                 }
             }
-            .background(Color(.systemBackground))
+            .background(ambientBackground)
             .navigationTitle(Text("app.name"))
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
@@ -94,25 +101,17 @@ struct HomeView: View {
                 }
             }
             .fileImporter(
-                isPresented: $isPresentingVideoImporter,
-                allowedContentTypes: MediaFormatRegistry.supportedVideoContentTypes,
-                allowsMultipleSelection: true
+                isPresented: $isPresentingImporter,
+                allowedContentTypes: importerMode == .video
+                    ? MediaFormatRegistry.supportedVideoContentTypes
+                    : [.folder],
+                allowsMultipleSelection: importerMode == .video
             ) { result in
                 switch result {
                 case let .success(urls):
-                    coordinator.openSelection(urls: urls)
-                case let .failure(error):
-                    coordinator.lastErrorMessage = error.localizedDescription
-                }
-            }
-            .fileImporter(
-                isPresented: $isPresentingFolderImporter,
-                allowedContentTypes: [.folder],
-                allowsMultipleSelection: false
-            ) { result in
-                switch result {
-                case let .success(urls):
-                    if let folderURL = urls.first {
+                    if importerMode == .video {
+                        coordinator.openSelection(urls: urls)
+                    } else if let folderURL = urls.first {
                         coordinator.openFolder(url: folderURL)
                     }
                 case let .failure(error):
@@ -154,7 +153,7 @@ struct HomeView: View {
             .onChange(of: coordinator.shouldPresentVideoPickerFromIntent, initial: true) { _, shouldPresent in
                 if shouldPresent {
                     coordinator.shouldPresentVideoPickerFromIntent = false
-                    isPresentingVideoImporter = true
+                    presentImporter(.video)
                 }
             }
         }
@@ -388,20 +387,21 @@ struct HomeView: View {
 
     private var openVideoPrimaryButton: some View {
         Button {
-            isPresentingVideoImporter = true
+            presentImporter(.video)
         } label: {
             Label("home.openVideo", systemImage: "film.stack")
                 .font(.headline)
                 .padding(.horizontal, AliPlayDesign.Spacing.standard)
                 .padding(.vertical, AliPlayDesign.Spacing.small)
         }
-        .buttonStyle(.glassProminent)
+        .buttonStyle(.glass)
+        .tint(Color.accentColor)
         .accessibilityIdentifier("home.openVideoButton")
     }
 
     private var openFolderSecondaryButton: some View {
         Button {
-            isPresentingFolderImporter = true
+            presentImporter(.folder)
         } label: {
             Label("home.openFolder", systemImage: "folder")
                 .font(.subheadline.weight(.semibold))
@@ -410,5 +410,43 @@ struct HomeView: View {
         }
         .buttonStyle(.glass)
         .accessibilityIdentifier("home.openFolderButton")
+    }
+
+    private func presentImporter(_ mode: ImporterMode) {
+        importerMode = mode
+        // Present on the next run-loop turn so the importer reads the new mode's
+        // content types, and so a just-dismissed player/picker cannot swallow it.
+        DispatchQueue.main.async {
+            isPresentingImporter = true
+        }
+    }
+
+    /// Soft ambient colour the Liquid Glass controls can refract; plain
+    /// systemBackground (pure black in dark mode) made the glass read as flat pills.
+    private var ambientBackground: some View {
+        ZStack {
+            Color(.systemBackground)
+            LinearGradient(
+                colors: [
+                    Color.accentColor.opacity(0.28),
+                    Color.purple.opacity(0.16),
+                    Color.clear
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            Circle()
+                .fill(Color.teal.opacity(0.20))
+                .frame(width: 340, height: 340)
+                .blur(radius: 90)
+                .offset(x: 140, y: -260)
+            Circle()
+                .fill(Color.orange.opacity(0.14))
+                .frame(width: 300, height: 300)
+                .blur(radius: 100)
+                .offset(x: -160, y: 320)
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
     }
 }

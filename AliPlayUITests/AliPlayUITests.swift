@@ -280,6 +280,31 @@ final class AliPlayUITests: XCTestCase {
         playerApp.terminate()
     }
 
+
+    // MARK: - 8. Open Video / Open Folder Keep Working After Returning From Player
+
+    func test08_OpenButtonsPresentPickerRepeatedlyAfterPlayer() {
+        let app = launchApp(arguments: ["-AliPlayAutoOpen", "dark"])
+        ensurePlayerHUDVisible(in: app)
+        app.buttons["player.playPauseButton"].tap()
+        XCTAssertTrue(app.buttons["player.closeButton"].waitForExistence(timeout: 8))
+        app.buttons["player.closeButton"].tap()
+
+        XCTAssertTrue(app.buttons["home.openVideoButton"].waitForExistence(timeout: 12))
+        for buttonID in ["home.openVideoButton", "home.openFolderButton", "home.openVideoButton"] {
+            app.buttons[buttonID].tap()
+            let cancelButton = app.buttons["Cancel"].firstMatch
+            XCTAssertTrue(
+                cancelButton.waitForExistence(timeout: 10),
+                "File picker did not appear after tapping \(buttonID)"
+            )
+            cancelButton.tap()
+            XCTAssertTrue(app.buttons["home.openVideoButton"].waitForExistence(timeout: 10))
+        }
+        captureScreenshot("22_home_after_player_picker_repeat")
+        app.terminate()
+    }
+
     // MARK: - Helpers
 
     private func ensurePlayerHUDVisible(in app: XCUIApplication) {
